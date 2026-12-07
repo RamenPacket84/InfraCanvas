@@ -3,19 +3,19 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>InfraCanvas</title>
+    <title>InfraCanvas — Open-source macOS diagramming</title>
     <meta
       name="description"
-      content="InfraCanvas is an open-source macOS canvas for mapping infrastructure, networks, systems, and connected ideas."
+      content="InfraCanvas is a local-first, open-source macOS canvas for mapping infrastructure, networks, systems, dependencies, and connected ideas."
     />
     <link rel="canonical" href="https://infra-canvas.com/" />
     <meta name="theme-color" content="#0b100e" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="InfraCanvas" />
-    <meta property="og:title" content="InfraCanvas" />
+    <meta property="og:title" content="InfraCanvas — Open-source macOS diagramming" />
     <meta
       property="og:description"
-      content="InfraCanvas is an open-source macOS canvas for mapping infrastructure, networks, systems, and connected ideas."
+      content="Local-first macOS diagramming with 220+ templates, typed connectors, grouping, mini-map navigation, and PNG/PDF export. Signed, notarized, and MIT licensed."
     />
     <meta property="og:url" content="https://infra-canvas.com/" />
     <meta
@@ -26,13 +26,13 @@
     <meta property="og:image:height" content="938" />
     <meta
       property="og:image:alt"
-      content="Sample InfraCanvas board of a fictional Clearbrook Water Works treatment plant"
+      content="InfraCanvas macOS app displaying a system diagram of Clearbrook Water Works with grouped components, labeled connectors, and mini-map"
     />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="InfraCanvas" />
+    <meta name="twitter:title" content="InfraCanvas — Open-source macOS diagramming" />
     <meta
       name="twitter:description"
-      content="InfraCanvas is an open-source macOS canvas for mapping infrastructure, networks, systems, and connected ideas."
+      content="Local-first, open-source macOS canvas for mapping infrastructure, networks, systems, and dependencies."
     />
     <meta
       name="twitter:image"
@@ -46,260 +46,428 @@
     />
     <link rel="icon" type="image/png" href="assets/infracanvas-icon.png" />
     <link rel="apple-touch-icon" href="assets/infracanvas-icon.png" />
-    <link rel="stylesheet" href="styles.css?v=20260923-2" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "InfraCanvas",
+        "softwareVersion": "0.2.2",
+        "operatingSystem": "macOS 14.0+",
+        "applicationCategory": "DeveloperApplication",
+        "license": "https://github.com/RamenPacket84/InfraCanvas/blob/main/LICENSE",
+        "description": "Local-first, open-source macOS canvas for mapping infrastructure, networks, systems, dependencies, and connected ideas.",
+        "url": "https://infra-canvas.com/",
+        "downloadUrl": "https://github.com/RamenPacket84/InfraCanvas/releases/download/v0.2.2/InfraCanvas-0.2.2.dmg",
+        "image": "https://infra-canvas.com/assets/screenshot1.png",
+        "author": {
+          "@type": "Person",
+          "name": "Andrew Bacon",
+          "url": "https://terminaloutpost.com"
+        }
+      }
+    </script>
+    <link rel="stylesheet" href="styles.css?v=20261206-1" />
+    <script src="lightbox.js?v=20261206-1" defer></script>
   </head>
   <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
     <header class="site-header">
-      <a class="brand" href="#top" aria-label="InfraCanvas home">
-        <img src="assets/infracanvas-icon.png" alt="" width="48" height="48" />
-        <span>InfraCanvas</span>
-      </a>
-      <nav class="site-nav" aria-label="Primary navigation">
-        <a href="#download">Download</a>
-        <a href="#overview">Overview</a>
-        <a href="#requirements">Requirements</a>
-        <a href="https://github.com/RamenPacket84/InfraCanvas/wiki">Docs</a>
-      </nav>
+      <div class="header-inner">
+        <a class="brand" href="#top" aria-label="InfraCanvas home">
+          <img src="assets/infracanvas-icon.png" alt="" width="36" height="36" />
+          <span>InfraCanvas</span>
+        </a>
+        <nav class="site-nav" aria-label="Primary navigation">
+          <a href="#gallery">Screens</a>
+          <a href="#capabilities">Capabilities</a>
+          <a href="#requirements">Requirements</a>
+          <a href="https://github.com/RamenPacket84/InfraCanvas/wiki" target="_blank" rel="noopener noreferrer">Docs ↗</a>
+          <a
+            class="nav-download"
+            href="https://github.com/RamenPacket84/InfraCanvas/releases/download/v0.2.2/InfraCanvas-0.2.2.dmg"
+          >
+            Download
+          </a>
+        </nav>
+      </div>
     </header>
 
-    <main id="top">
-      <section class="hero" id="download">
-        <div class="hero-copy">
-          <p class="label">Open-source macOS diagramming</p>
-          <h1>InfraCanvas</h1>
-          <p class="summary">
-            Local-first, InfraCanvas helps map infrastructure, networks,
-            systems, dependencies, and connected ideas.
-          </p>
-          <div class="actions">
+    <main id="main">
+      <section class="hero" id="top" aria-labelledby="hero-title">
+        <div class="hero-grid-bg" aria-hidden="true"></div>
+        <div class="container hero-inner">
+          <div class="hero-copy">
+            <p class="eyebrow">
+              <span>v0.2.2</span>
+              <span aria-hidden="true">·</span>
+              <span>Open-source macOS diagramming</span>
+            </p>
+            <h1 id="hero-title">Map systems clearly, locally on macOS.</h1>
+            <p class="summary">
+              InfraCanvas is a native, local-first macOS canvas for sketching
+              infrastructure, networks, cloud architectures, dependencies, and
+              connected ideas—without cloud accounts, subscriptions, or browser
+              bloat.
+            </p>
+            <div class="actions">
+              <a
+                class="button primary"
+                href="https://github.com/RamenPacket84/InfraCanvas/releases/download/v0.2.2/InfraCanvas-0.2.2.dmg"
+              >
+                Download v0.2.2 for macOS
+              </a>
+              <a
+                class="button"
+                href="https://github.com/RamenPacket84/InfraCanvas"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Source on GitHub ↗
+              </a>
+            </div>
+            <p class="release-note">
+              <a href="https://github.com/RamenPacket84/InfraCanvas/releases/tag/v0.2.2" target="_blank" rel="noopener noreferrer">Release 0.2.2</a>
+              adds a new app icon, separate boards per window, and smoother undo
+              while editing in the Inspector.
+            </p>
+          </div>
+
+          <dl class="release-card" aria-label="Release details">
+            <div>
+              <dt>Version</dt>
+              <dd>0.2.2</dd>
+            </div>
+            <div>
+              <dt>Templates</dt>
+              <dd>220+ built in</dd>
+            </div>
+            <div>
+              <dt>Requires</dt>
+              <dd>macOS 14.0+</dd>
+            </div>
+            <div>
+              <dt>Distribution</dt>
+              <dd>Signed, notarized &amp; MIT</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="container stage-wrap" id="gallery" aria-label="InfraCanvas app gallery">
+          <div class="stage-frame">
+            <div class="stage-toolbar">
+              <span class="stage-caption" id="stage-caption">
+                <strong>Clearbrook Water Works</strong> — Grouped components, labeled connectors, alignment tools, and mini-map
+              </span>
+              <button type="button" class="stage-expand" id="stage-expand">
+                Inspect full size ↗
+              </button>
+            </div>
+
             <a
-              class="button primary"
-              href="https://github.com/RamenPacket84/InfraCanvas/releases/download/v0.2.2/InfraCanvas-0.2.2.dmg"
+              class="stage-trigger"
+              id="stage-trigger"
+              href="assets/screenshot1.png"
+              data-index="0"
+              aria-haspopup="dialog"
+              aria-label="Open full-size screenshot: Clearbrook Water Works"
             >
-              Download for macOS
+              <picture id="stage-picture">
+                <source id="stage-source" type="image/webp" srcset="assets/screenshot1.webp" />
+                <img
+                  id="stage-image"
+                  src="assets/screenshot1.png"
+                  alt="Sample InfraCanvas board of a fictional Clearbrook Water Works treatment plant, with grouped source-water components, Inspector arrange tools, and mini-map"
+                  width="1600"
+                  height="938"
+                  fetchpriority="high"
+                  decoding="async"
+                />
+              </picture>
             </a>
-            <a class="button" href="https://github.com/RamenPacket84/InfraCanvas">
-              Source on GitHub
-            </a>
           </div>
-          <p class="release-note">
-            <a href="https://github.com/RamenPacket84/InfraCanvas/releases/tag/v0.2.2">0.2.2</a>
-            brings a new icon, separate boards per window, and smoother undo
-            while editing in the Inspector.
-          </p>
+
+          <div class="thumb-strip" role="tablist" aria-label="Choose a screenshot">
+            <button
+              type="button"
+              class="thumb-btn"
+              role="tab"
+              aria-selected="true"
+              tabindex="0"
+              data-slide="0"
+              data-src="assets/screenshot1.png"
+              data-webp="assets/screenshot1.webp"
+              data-width="1600"
+              data-height="938"
+              data-title="Clearbrook Water Works"
+              data-desc="Grouped components, labeled connectors, alignment tools, and mini-map"
+              data-alt="Sample InfraCanvas board of a fictional Clearbrook Water Works treatment plant, with grouped source-water components, Inspector arrange tools, and mini-map"
+            >
+              <picture>
+                <source type="image/webp" srcset="assets/screenshot1.webp" />
+                <img src="assets/screenshot1.png" alt="" width="1600" height="938" loading="lazy" decoding="async" />
+              </picture>
+              <span class="thumb-meta">
+                <strong>Clearbrook Water Works</strong>
+                <span>Groups &amp; mini-map</span>
+              </span>
+            </button>
+
+            <button
+              type="button"
+              class="thumb-btn"
+              role="tab"
+              aria-selected="false"
+              tabindex="-1"
+              data-slide="1"
+              data-src="assets/screenshot2.png"
+              data-webp="assets/screenshot2.webp"
+              data-width="1600"
+              data-height="942"
+              data-title="macOS System Overview"
+              data-desc="Layered system diagram from hardware and Darwin through frameworks and apps"
+              data-alt="InfraCanvas showing a macOS system overview diagram from hardware through Darwin, frameworks, security, and apps"
+            >
+              <picture>
+                <source type="image/webp" srcset="assets/screenshot2.webp" />
+                <img src="assets/screenshot2.png" alt="" width="1600" height="942" loading="lazy" decoding="async" />
+              </picture>
+              <span class="thumb-meta">
+                <strong>macOS System Overview</strong>
+                <span>Layered architecture</span>
+              </span>
+            </button>
+
+            <button
+              type="button"
+              class="thumb-btn"
+              role="tab"
+              aria-selected="false"
+              tabindex="-1"
+              data-slide="2"
+              data-src="assets/infracanvas-dark.png"
+              data-webp="assets/infracanvas-dark.webp"
+              data-width="1600"
+              data-height="987"
+              data-title="Component Inspector"
+              data-desc="Edit component titles, notes, SF Symbols, color tints, and exact coordinates"
+              data-alt="InfraCanvas showing a home network diagram with the component context menu and Inspector panel open"
+            >
+              <picture>
+                <source type="image/webp" srcset="assets/infracanvas-dark.webp" />
+                <img src="assets/infracanvas-dark.png" alt="" width="1600" height="987" loading="lazy" decoding="async" />
+              </picture>
+              <span class="thumb-meta">
+                <strong>Component Inspector</strong>
+                <span>Symbols, tints &amp; notes</span>
+              </span>
+            </button>
+
+            <button
+              type="button"
+              class="thumb-btn"
+              role="tab"
+              aria-selected="false"
+              tabindex="-1"
+              data-slide="3"
+              data-src="assets/infracanvas-dark2.png"
+              data-webp="assets/infracanvas-dark2.webp"
+              data-width="1600"
+              data-height="1002"
+              data-title="Connector Routing"
+              data-desc="Straight or elbow paths, typed links, bend points, and multi-tab boards"
+              data-alt="InfraCanvas with a connector context menu and routing Inspector open showing Wi-Fi and Ethernet elbow connectors"
+            >
+              <picture>
+                <source type="image/webp" srcset="assets/infracanvas-dark2.webp" />
+                <img src="assets/infracanvas-dark2.png" alt="" width="1600" height="1002" loading="lazy" decoding="async" />
+              </picture>
+              <span class="thumb-meta">
+                <strong>Connector Routing</strong>
+                <span>Elbow links &amp; bends</span>
+              </span>
+            </button>
+          </div>
         </div>
-
-        <dl class="release-card" aria-label="Release details">
-          <div>
-            <dt>Current version</dt>
-            <dd>0.2.2</dd>
-          </div>
-          <div>
-            <dt>Requires</dt>
-            <dd>macOS 14.0+</dd>
-          </div>
-          <div>
-            <dt>License</dt>
-            <dd>MIT</dd>
-          </div>
-          <div>
-            <dt>Distribution</dt>
-            <dd>Developer ID signed and Apple-notarized</dd>
-          </div>
-        </dl>
       </section>
 
-      <section class="statement" id="overview">
-        <p>
-          InfraCanvas is built for people who need to reason through systems:
-          platform workflows, network diagrams, cloud services, identity paths,
-          dependencies, handoffs, and the operational details that are easier to
-          understand when the pieces are visible.
-        </p>
-      </section>
+      <section class="section" id="capabilities" aria-labelledby="capabilities-title">
+        <div class="container">
+          <div class="section-head">
+            <div>
+              <p class="label">Capabilities</p>
+              <h2 id="capabilities-title">Built for reasoning through real systems.</h2>
+            </div>
+            <p class="section-intro">
+              Map platform workflows, network topologies, cloud services,
+              identity boundaries, and operational handoffs—when the pieces are
+              visible on one board, dependencies become obvious.
+            </p>
+          </div>
 
-      <section class="screenshot-stack" aria-label="InfraCanvas screenshots">
-        <figure class="screenshot">
-          <a
-            class="screenshot-open"
-            href="assets/screenshot1.png"
-            data-webp="assets/screenshot1.webp"
-            data-width="1600"
-            data-height="938"
-          >
-            <picture>
-              <source type="image/webp" srcset="assets/screenshot1.webp" />
-              <img
-                src="assets/screenshot1.png"
-                alt="Sample InfraCanvas board of a fictional Clearbrook Water Works treatment plant, with grouped source-water components"
-                width="1600"
-                height="938"
-                fetchpriority="high"
-                decoding="async"
-              />
-            </picture>
-          </a>
-          <figcaption>Example: Clearbrook Water Works</figcaption>
-        </figure>
+          <div class="cap-grid">
+            <article class="cap-card">
+              <p class="label">01 · Catalog</p>
+              <h3>220+ built-in templates</h3>
+              <p>
+                Search and drop categorized building blocks for devices,
+                networks, cloud services, data stores, identity, boundaries,
+                risks, milestones, and decision records.
+              </p>
+            </article>
 
-        <figure class="screenshot">
-          <a
-            class="screenshot-open"
-            href="assets/screenshot2.png"
-            data-webp="assets/screenshot2.webp"
-            data-width="1600"
-            data-height="942"
-          >
-            <picture>
-              <source type="image/webp" srcset="assets/screenshot2.webp" />
-              <img
-                src="assets/screenshot2.png"
-                alt="InfraCanvas showing a macOS system overview diagram from hardware through Darwin, frameworks, and apps"
-                width="1600"
-                height="942"
-                loading="lazy"
-                decoding="async"
-              />
-            </picture>
-          </a>
-          <figcaption>macOS system overview</figcaption>
-        </figure>
+            <article class="cap-card">
+              <p class="label">02 · Connectors</p>
+              <h3>Typed links &amp; clean routing</h3>
+              <p>
+                Connect nodes with straight or elbow paths, custom bend points,
+                labels, directional arrows, and link types for Ethernet, Wi-Fi,
+                VPN, fiber, power, and dependency paths.
+              </p>
+            </article>
 
-        <figure class="screenshot">
-          <a
-            class="screenshot-open"
-            href="assets/infracanvas-dark.png"
-            data-webp="assets/infracanvas-dark.webp"
-            data-width="1600"
-            data-height="987"
-          >
-            <picture>
-              <source type="image/webp" srcset="assets/infracanvas-dark.webp" />
-              <img
-                src="assets/infracanvas-dark.png"
-                alt="InfraCanvas in dark mode showing an infrastructure diagram with connected components"
-                width="1600"
-                height="987"
-                loading="lazy"
-                decoding="async"
-              />
-            </picture>
-          </a>
-          <figcaption>Home network</figcaption>
-        </figure>
+            <article class="cap-card">
+              <p class="label">03 · Precision</p>
+              <h3>Inspector, groups &amp; mini-map</h3>
+              <p>
+                Group related components, snap and align cleanly with Arrange
+                controls, customize SF Symbols, color tints, and notes, and pan
+                large boards using the live mini-map.
+              </p>
+            </article>
 
-        <figure class="screenshot">
-          <a
-            class="screenshot-open"
-            href="assets/infracanvas-dark2.png"
-            data-webp="assets/infracanvas-dark2.webp"
-            data-width="1600"
-            data-height="1002"
-          >
-            <picture>
-              <source type="image/webp" srcset="assets/infracanvas-dark2.webp" />
-              <img
-                src="assets/infracanvas-dark2.png"
-                alt="InfraCanvas in dark mode with a connector context menu open"
-                width="1600"
-                height="1002"
-                loading="lazy"
-                decoding="async"
-              />
-            </picture>
-          </a>
-          <figcaption>Connector menu</figcaption>
-        </figure>
-      </section>
+            <article class="cap-card">
+              <p class="label">04 · Local files</p>
+              <h3>Portable boards &amp; exports</h3>
+              <p>
+                Save diagrams locally as <code>.infracanvas</code> files that
+                stay on your Mac and drop cleanly into Git, then export crisp
+                PNG or PDF snapshots for tickets, RFCs, and docs.
+              </p>
+            </article>
 
-      <section class="content-list" aria-label="InfraCanvas capabilities">
-        <article>
-          <p class="label">Canvas</p>
-          <h2>Build system maps quickly.</h2>
-          <p>
-            Add devices, services, networks, identity elements, process blocks,
-            data stores, and notes to a freeform board.
-          </p>
-        </article>
+            <article class="cap-card">
+              <p class="label">05 · Native Mac</p>
+              <h3>Fast, quiet, zero cloud lock-in</h3>
+              <p>
+                Built natively for macOS with separate boards per window, tab
+                support, dark mode, smooth undo, and zero accounts, telemetry,
+                or web-wrapper overhead.
+              </p>
+            </article>
 
-        <article>
-          <p class="label">Connectors</p>
-          <h2>Show the relationships clearly.</h2>
-          <p>
-            Use straight or elbow connectors, labels, arrows, and link types for
-            Ethernet, Wi-Fi, VPN, fiber, power, and dependency paths.
-          </p>
-        </article>
-
-        <article>
-          <p class="label">Files</p>
-          <h2>Keep diagrams local and portable.</h2>
-          <p>
-            Save boards as `.infracanvas` files, then export snapshots as PNG or
-            PDF for tickets, notes, documentation, or review.
-          </p>
-        </article>
-      </section>
-
-      <section class="split-section" id="requirements">
-        <div>
-          <p class="label">Requirements</p>
-          <h2>Built for current Mac releases.</h2>
+            <article class="cap-card">
+              <p class="label">06 · Open source</p>
+              <h3>MIT licensed &amp; notarized</h3>
+              <p>
+                Every downloadable DMG is signed with an Apple Developer ID
+                certificate and notarized by Apple—while the complete source
+                code, wiki, and roadmap live openly on GitHub.
+              </p>
+            </article>
+          </div>
         </div>
-        <ul>
-          <li>macOS 14.0 or later</li>
-          <li>No separate SF Symbols installation required</li>
-          <li>Automatic fallback icons when a symbol is unavailable</li>
-        </ul>
       </section>
 
-      <section class="trust-note">
-        <p>
-          The downloadable DMG is signed with an Apple Developer ID certificate
-          and notarized by Apple. That means macOS can verify the release before
-          opening it, while the source remains available for review on GitHub.
-        </p>
-      </section>
+      <section class="section" id="requirements" aria-labelledby="requirements-title">
+        <div class="container split-grid">
+          <div class="info-panel">
+            <p class="label">Requirements &amp; release</p>
+            <h2 id="requirements-title">Built for current Mac releases.</h2>
+            <ul class="check-list">
+              <li>macOS 14.0 (Sonoma) or later</li>
+              <li>Native macOS app—no separate SF Symbols installation required</li>
+              <li>Automatic fallback icons whenever a system symbol is unavailable</li>
+              <li>Separate boards per window with smooth Inspector undo in v0.2.2</li>
+            </ul>
+            <div class="text-links">
+              <a href="https://github.com/RamenPacket84/InfraCanvas/releases/tag/v0.2.2" target="_blank" rel="noopener noreferrer">v0.2.2 release notes ↗</a>
+              <a href="https://github.com/RamenPacket84/InfraCanvas/releases" target="_blank" rel="noopener noreferrer">All releases ↗</a>
+            </div>
+          </div>
 
-      <section class="split-section open-source">
-        <div>
-          <p class="label">Open source</p>
-          <h2>MIT licensed.</h2>
+          <div class="info-panel">
+            <p class="label">Verification &amp; open source</p>
+            <h2>Signed, notarized, and MIT licensed.</h2>
+            <p>
+              The downloadable DMG is signed with an Apple Developer ID
+              certificate and notarized by Apple so macOS verifies every release
+              before opening it. Source code, documentation, and roadmap remain
+              public on GitHub. InfraCanvas is provided “AS IS”, without
+              warranty.
+            </p>
+            <div class="text-links">
+              <a href="https://github.com/RamenPacket84/InfraCanvas" target="_blank" rel="noopener noreferrer">Source code ↗</a>
+              <a href="https://github.com/RamenPacket84/InfraCanvas/wiki" target="_blank" rel="noopener noreferrer">Wiki ↗</a>
+              <a href="https://github.com/RamenPacket84/InfraCanvas/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License ↗</a>
+            </div>
+          </div>
         </div>
-        <div>
-          <p>
-            The source code, release notes, wiki documentation, roadmap, and
-            license are available on GitHub. InfraCanvas is provided “AS IS”,
-            without warranty.
-          </p>
-          <div class="text-links">
-            <a href="https://github.com/RamenPacket84/InfraCanvas">Source code</a>
-            <a href="https://github.com/RamenPacket84/InfraCanvas/wiki">Wiki</a>
-            <a href="https://github.com/RamenPacket84/InfraCanvas/blob/main/LICENSE">MIT License</a>
+      </section>
+
+      <section class="section cta-section" id="download" aria-labelledby="cta-title">
+        <div class="container">
+          <div class="cta-card">
+            <div class="cta-copy">
+              <img class="cta-icon" src="assets/infracanvas-icon.png" alt="" width="52" height="52" />
+              <div>
+                <p class="label">Free &amp; open source</p>
+                <h2 id="cta-title">Start mapping your systems locally.</h2>
+                <p>
+                  Download the signed, Apple-notarized DMG for macOS 14+, or
+                  build directly from source on GitHub.
+                </p>
+              </div>
+            </div>
+            <div class="actions">
+              <a
+                class="button primary"
+                href="https://github.com/RamenPacket84/InfraCanvas/releases/download/v0.2.2/InfraCanvas-0.2.2.dmg"
+              >
+                Download v0.2.2 (.dmg)
+              </a>
+              <a
+                class="button"
+                href="https://github.com/RamenPacket84/InfraCanvas/wiki"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Read the Wiki ↗
+              </a>
+            </div>
           </div>
         </div>
       </section>
     </main>
 
     <footer class="site-footer">
-      <span>&copy; 2026 Andrew Bacon</span>
-      <a href="https://www.linkedin.com/in/andrew-bacon-fla/">LinkedIn</a>
-      <a href="https://github.com/RamenPacket84">GitHub</a>
-      <a href="https://terminaloutpost.com">terminaloutpost.com</a>
+      <div class="container footer-inner">
+        <span>&copy; 2026 Andrew Bacon</span>
+        <div class="footer-links">
+          <a href="https://terminaloutpost.com" target="_blank" rel="noopener noreferrer">Terminal Outpost Labs</a>
+          <a href="https://github.com/RamenPacket84/InfraCanvas" target="_blank" rel="noopener noreferrer">GitHub</a>
+          <a href="https://www.linkedin.com/in/andrew-bacon-fla/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+          <a href="#top">Back to top ↑</a>
+        </div>
+      </div>
     </footer>
 
     <dialog class="lightbox" aria-labelledby="lightbox-caption">
-      <button type="button" class="button lightbox-close" aria-label="Close">
-        Close
-      </button>
-      <figure>
+      <div class="lightbox-bar">
+        <span class="lightbox-counter" id="lightbox-counter">1 / 4</span>
+        <span class="lightbox-title" id="lightbox-caption"></span>
+        <div class="lightbox-controls">
+          <button type="button" class="button compact" id="lightbox-prev" aria-label="Previous screenshot">← Prev</button>
+          <button type="button" class="button compact" id="lightbox-next" aria-label="Next screenshot">Next →</button>
+          <button type="button" class="button compact lightbox-close" aria-label="Close">Close ×</button>
+        </div>
+      </div>
+      <div class="lightbox-body">
         <picture>
-          <source type="image/webp" />
+          <source id="lightbox-source" type="image/webp" />
           <img id="lightbox-image" alt="" width="1600" height="938" />
         </picture>
-        <figcaption id="lightbox-caption"></figcaption>
-      </figure>
+      </div>
     </dialog>
-    <script src="lightbox.js?v=20260923-1" defer></script>
   </body>
 </html>

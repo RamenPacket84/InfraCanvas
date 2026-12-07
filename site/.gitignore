@@ -1,0 +1,27 @@
+# OS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+Thumbs.db
+Desktop.ini
+
+# Editors & IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Local environment & logs
+.env
+.env.*
+*.log
+npm-debug.log*
+
+# Node / Wrangler / temporary
+node_modules/
+.wrangler/
+.cache/
+*.tmp
+*.bak

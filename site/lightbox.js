@@ -1,45 +1,156 @@
 (() => {
+  const thumbButtons = Array.from(document.querySelectorAll(".thumb-btn"));
+  const stageTrigger = document.getElementById("stage-trigger");
+  const stageSource = document.getElementById("stage-source");
+  const stageImage = document.getElementById("stage-image");
+  const stageCaption = document.getElementById("stage-caption");
+  const stageExpand = document.getElementById("stage-expand");
+
   const dialog = document.querySelector(".lightbox");
+  const lightboxSource = document.getElementById("lightbox-source");
+  const lightboxImage = document.getElementById("lightbox-image");
+  const lightboxCaption = document.getElementById("lightbox-caption");
+  const lightboxCounter = document.getElementById("lightbox-counter");
+  const prevButton = document.getElementById("lightbox-prev");
+  const nextButton = document.getElementById("lightbox-next");
+  const closeButton = dialog ? dialog.querySelector(".lightbox-close") : null;
+
+  const slides = thumbButtons.map((btn) => ({
+    src: btn.dataset.src || "",
+    webp: btn.dataset.webp || "",
+    width: Number(btn.dataset.width) || 1600,
+    height: Number(btn.dataset.height) || 938,
+    title: btn.dataset.title || "",
+    desc: btn.dataset.desc || "",
+    alt: btn.dataset.alt || "",
+  }));
+
+  if (!slides.length) {
+    return;
+  }
+
+  let currentIndex = 0;
+
+  const setStage = (index, focusTab = false) => {
+    const safeIndex = (index + slides.length) % slides.length;
+    const slide = slides[safeIndex];
+    currentIndex = safeIndex;
+
+    thumbButtons.forEach((btn, idx) => {
+      const active = idx === safeIndex;
+      btn.setAttribute("aria-selected", String(active));
+      btn.tabIndex = active ? 0 : -1;
+      if (active && focusTab) {
+        btn.focus();
+      }
+    });
+
+    if (stageSource) {
+      stageSource.srcset = slide.webp;
+    }
+    if (stageImage) {
+      stageImage.src = slide.src;
+      stageImage.width = slide.width;
+      stageImage.height = slide.height;
+      stageImage.alt = slide.alt;
+    }
+    if (stageTrigger) {
+      stageTrigger.href = slide.src;
+      stageTrigger.dataset.index = String(safeIndex);
+      stageTrigger.setAttribute("aria-label", `Open full-size screenshot: ${slide.title}`);
+    }
+    if (stageCaption) {
+      stageCaption.textContent = "";
+      const strong = document.createElement("strong");
+      strong.textContent = slide.title;
+      stageCaption.append(strong, ` — ${slide.desc}`);
+    }
+  };
+
+  thumbButtons.forEach((btn, idx) => {
+    btn.addEventListener("click", () => setStage(idx));
+    btn.addEventListener("keydown", (event) => {
+      let next = -1;
+      if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+        next = (idx + 1) % slides.length;
+      } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+        next = (idx - 1 + slides.length) % slides.length;
+      } else if (event.key === "Home") {
+        next = 0;
+      } else if (event.key === "End") {
+        next = slides.length - 1;
+      }
+      if (next !== -1) {
+        event.preventDefault();
+        setStage(next, true);
+      }
+    });
+  });
+
   if (!dialog || typeof dialog.showModal !== "function") {
     return;
   }
 
-  const source = dialog.querySelector("source");
-  const image = document.getElementById("lightbox-image");
-  const caption = document.getElementById("lightbox-caption");
-  const closeButton = dialog.querySelector(".lightbox-close");
-  const links = document.querySelectorAll(".screenshot-open");
+  let lightboxIndex = 0;
 
-  const fill = (link) => {
-    const thumb = link.querySelector("img");
-    const label = link.parentElement.querySelector("figcaption");
-    source.srcset = link.dataset.webp || "";
-    image.src = link.getAttribute("href");
-    image.width = Number(link.dataset.width) || 1600;
-    image.height = Number(link.dataset.height) || 938;
-    image.alt = thumb ? thumb.alt : "";
-    caption.textContent = label ? label.textContent : "";
+  const renderLightbox = (index) => {
+    const safeIndex = (index + slides.length) % slides.length;
+    const slide = slides[safeIndex];
+    lightboxIndex = safeIndex;
+
+    if (lightboxSource) {
+      lightboxSource.srcset = slide.webp;
+    }
+    if (lightboxImage) {
+      lightboxImage.src = slide.src;
+      lightboxImage.width = slide.width;
+      lightboxImage.height = slide.height;
+      lightboxImage.alt = slide.alt;
+    }
+    if (lightboxCaption) {
+      lightboxCaption.textContent = `${slide.title} — ${slide.desc}`;
+    }
+    if (lightboxCounter) {
+      lightboxCounter.textContent = `${safeIndex + 1} / ${slides.length}`;
+    }
   };
 
-  const clear = () => {
-    source.removeAttribute("srcset");
-    image.removeAttribute("src");
-    image.alt = "";
-    caption.textContent = "";
+  const openLightbox = (index) => {
+    renderLightbox(index);
+    dialog.showModal();
   };
 
-  links.forEach((link) => {
-    link.setAttribute("aria-haspopup", "dialog");
-    link.addEventListener("click", (event) => {
+  const clearLightbox = () => {
+    if (lightboxSource) lightboxSource.removeAttribute("srcset");
+    if (lightboxImage) {
+      lightboxImage.removeAttribute("src");
+      lightboxImage.alt = "";
+    }
+    if (lightboxCaption) lightboxCaption.textContent = "";
+  };
+
+  if (stageTrigger) {
+    stageTrigger.addEventListener("click", (event) => {
       event.preventDefault();
-      fill(link);
-      dialog.showModal();
+      openLightbox(currentIndex);
     });
-  });
+  }
 
-  closeButton.addEventListener("click", () => {
-    dialog.close();
-  });
+  if (stageExpand) {
+    stageExpand.addEventListener("click", () => openLightbox(currentIndex));
+  }
+
+  if (prevButton) {
+    prevButton.addEventListener("click", () => renderLightbox(lightboxIndex - 1));
+  }
+
+  if (nextButton) {
+    nextButton.addEventListener("click", () => renderLightbox(lightboxIndex + 1));
+  }
+
+  if (closeButton) {
+    closeButton.addEventListener("click", () => dialog.close());
+  }
 
   dialog.addEventListener("click", (event) => {
     if (event.target === dialog) {
@@ -47,5 +158,15 @@
     }
   });
 
-  dialog.addEventListener("close", clear);
+  dialog.addEventListener("keydown", (event) => {
+    if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      renderLightbox(lightboxIndex - 1);
+    } else if (event.key === "ArrowRight") {
+      event.preventDefault();
+      renderLightbox(lightboxIndex + 1);
+    }
+  });
+
+  dialog.addEventListener("close", clearLightbox);
 })();

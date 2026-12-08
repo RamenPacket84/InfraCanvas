@@ -2,6 +2,16 @@
 
 All notable changes to InfraCanvas will be documented here.
 
+## 0.3.0 - 2026-12-08
+
+- **Visual Primitives & Zones**: Added 8 node shapes (Card, Rectangle, Pill, Diamond, Cylinder, Callout, Text Label, and Zone/Container), accent bars, solid/tinted/plain fill styles, border styles, optional shadows, persistent framed groups, and a searchable SF Symbol picker.
+- **Direct Canvas Interaction**: Added 8 corner/edge resize handles with directional cursors, hover connection ports with live wire previews, drag-and-drop from the catalog, double-click inline text editing, smart alignment guides, marquee-select by default (`V`/`H`/`C` tool keys, `Space` and middle-mouse pan), subtle dot grid background, and an interactive minimap.
+- **Smart Routing & Connectors**: Added curved Bezier connectors, rounded elbow corners, semicircular line jumps across crossings, customizable start/end arrowheads, parallel edge separation, wrapped connector labels, and world-space route caching for smoother panning and zooming.
+- **Multi-Page Boards, Outline & Templates**: Added multi-page `.infracanvas` documents (schema v8), a starter Template Gallery (`Shift-Command-T`), an Outline sidebar with Lock/Hide controls, Shape Data key-value metadata, hierarchical Auto-Layout, and Find on Canvas (`Command-F`).
+- **Export & Interoperability**: Added vector SVG export (`Option-Command-E`), Light/Dark/Transparent/Grid export options, selection-only export, clipboard copy as PNG (`Shift-Command-C`) or SVG, and Mermaid flowchart import/export.
+- **Inspector & Polish**: Added bulk styling, Match Width/Height, exact coordinate/size editing, color swatches, native document edited indicators, safe text-field shortcut handling, and synced the bundled app icon resource.
+- Updated the macOS app to version `0.3.0` (build 6).
+
 ## 0.2.2 - 2026-11-22
 
 - Updated the app icon to match the CRT style of ShellRef and Terminal Atlas.

@@ -553,6 +553,27 @@ code {
   font-size: 0.93rem;
 }
 
+/* Comparison 3-column strip */
+.compare-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.15rem;
+}
+
+.compare-card {
+  padding: 1.5rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--line));
+  border-radius: 10px;
+  background:
+    linear-gradient(180deg, var(--accent-soft), transparent 48%),
+    var(--surface);
+}
+
+.compare-card p:last-child {
+  margin-bottom: 0;
+  font-size: 0.94rem;
+}
+
 /* Requirements & Verification Split */
 .split-grid {
   display: grid;
@@ -779,7 +800,8 @@ code {
 
 /* Responsive */
 @media (max-width: 960px) {
-  .cap-grid {
+  .cap-grid,
+  .compare-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
@@ -841,7 +863,8 @@ code {
     padding: 2.75rem 0;
   }
 
-  .cap-grid {
+  .cap-grid,
+  .compare-grid {
     grid-template-columns: 1fr;
   }
 

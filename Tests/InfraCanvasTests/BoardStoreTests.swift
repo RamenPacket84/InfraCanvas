@@ -1357,6 +1357,612 @@ final class BoardStoreTests: XCTestCase {
         XCTAssertFalse(store.canRedo)
     }
 
+    func testDistributingVariableWidthNodesEqualizesVisualGaps() {
+        let first = testNode(title: "First", x: 0, y: 20, width: 100, height: 80)
+        let second = testNode(title: "Second", x: 120, y: 20, width: 200, height: 80)
+        let third = testNode(title: "Third", x: 400, y: 20, width: 100, height: 80)
+        let store = BoardStore(board: Board(name: "Test", nodes: [first, second, third], edges: []))
+
+        store.selectNodes([first.id, second.id, third.id])
+        store.distributeSelectedNodes(.horizontal)
+
+        let gapBeforeMiddle = store.board.nodes[1].x - (store.board.nodes[0].x + store.board.nodes[0].width)
+        let gapAfterMiddle = store.board.nodes[2].x - (store.board.nodes[1].x + store.board.nodes[1].width)
+        XCTAssertEqual(store.board.nodes[0].x, 0, accuracy: 0.001)
+        XCTAssertEqual(store.board.nodes[1].x, 150, accuracy: 0.001)
+        XCTAssertEqual(store.board.nodes[2].x, 400, accuracy: 0.001)
+        XCTAssertEqual(gapBeforeMiddle, 50, accuracy: 0.001)
+        XCTAssertEqual(gapAfterMiddle, 50, accuracy: 0.001)
+    }
+
+    func testDistributingVariableHeightNodesEqualizesVerticalGaps() {
+        let first = testNode(title: "First", x: 20, y: 0, width: 100, height: 80)
+        let second = testNode(title: "Second", x: 20, y: 90, width: 100, height: 140)
+        let third = testNode(title: "Third", x: 20, y: 300, width: 100, height: 80)
+        let store = BoardStore(board: Board(name: "Test", nodes: [first, second, third], edges: []))
+
+        store.selectNodes([first.id, second.id, third.id])
+        store.distributeSelectedNodes(.vertical)
+
+        let gapBeforeMiddle = store.board.nodes[1].y - (store.board.nodes[0].y + store.board.nodes[0].height)
+        let gapAfterMiddle = store.board.nodes[2].y - (store.board.nodes[1].y + store.board.nodes[1].height)
+        XCTAssertEqual(store.board.nodes[1].y, 120, accuracy: 0.001)
+        XCTAssertEqual(gapBeforeMiddle, 40, accuracy: 0.001)
+        XCTAssertEqual(gapAfterMiddle, 40, accuracy: 0.001)
+    }
+
+    func testSelectAllNodesSelectsEveryNode() {
+        let first = testNode(title: "First")
+        let second = testNode(title: "Second", x: 200)
+        let store = BoardStore(board: Board(name: "Test", nodes: [first, second], edges: []))
+
+        store.selectAllNodes()
+
+        XCTAssertEqual(store.selectedNodeIDs, [first.id, second.id])
+        XCTAssertEqual(store.activeTool, .select)
+    }
+
+    func testHandleEscapeCancelsPendingConnectionThenToolThenSelection() {
+        let first = testNode(title: "First")
+        let store = BoardStore(board: Board(name: "Test", nodes: [first], edges: []))
+
+        store.startConnection(from: first.id)
+        XCTAssertEqual(store.activeTool, .connect)
+        XCTAssertEqual(store.connectionSourceNodeID, first.id)
+
+        store.handleEscape()
+        XCTAssertNil(store.connectionSourceNodeID)
+        XCTAssertEqual(store.activeTool, .connect)
+
+        store.handleEscape()
+        XCTAssertEqual(store.activeTool, .select)
+        XCTAssertEqual(store.selectedNodeIDs, [first.id])
+
+        store.handleEscape()
+        XCTAssertFalse(store.hasSelection)
+    }
+
+    func testZoomToFitFramesAllNodesAndCentersBoard() {
+        let first = testNode(title: "First", x: 500, y: 400, width: 200, height: 100)
+        let second = testNode(title: "Second", x: 1700, y: 1100, width: 200, height: 100)
+        let store = BoardStore(board: Board(name: "Large", nodes: [first, second], edges: []))
+
+        store.zoomToFit(viewportSize: CGSize(width: 800, height: 600), padding: 50)
+
+        XCTAssertLessThan(store.zoom, 1.0)
+        let boardCenterX: CGFloat = (500 + 1900) / 2
+        let boardCenterY: CGFloat = (400 + 1200) / 2
+        let screenCenterX = boardCenterX * store.zoom + store.viewportOffset.width
+        let screenCenterY = boardCenterY * store.zoom + store.viewportOffset.height
+        XCTAssertEqual(screenCenterX, 400, accuracy: 0.5)
+        XCTAssertEqual(screenCenterY, 300, accuracy: 0.5)
+    }
+
+    func testZoomToSelectionFramesOnlySelectedNodes() {
+        let first = testNode(title: "First", x: 100, y: 100, width: 200, height: 100)
+        let far = testNode(title: "Far", x: 3000, y: 3000, width: 200, height: 100)
+        let store = BoardStore(board: Board(name: "Test", nodes: [first, far], edges: []))
+
+        store.selectNode(first.id)
+        store.zoomToSelection(viewportSize: CGSize(width: 800, height: 600), padding: 80)
+
+        let selectionCenterX = CGFloat(first.x + first.width / 2) * store.zoom + store.viewportOffset.width
+        let selectionCenterY = CGFloat(first.y + first.height / 2) * store.zoom + store.viewportOffset.height
+        XCTAssertEqual(selectionCenterX, 400, accuracy: 0.5)
+        XCTAssertEqual(selectionCenterY, 300, accuracy: 0.5)
+        XCTAssertGreaterThanOrEqual(store.zoom, 1.0)
+    }
+
+    func testRouteCacheReusesWorldRoutesAcrossNonGeometryChanges() {
+        let source = testNode(title: "Source", x: 0, y: 0, width: 140, height: 80)
+        let target = testNode(title: "Target", x: 320, y: 0, width: 140, height: 80)
+        let edge = DiagramEdge(sourceNodeID: source.id, targetNodeID: target.id, label: "link", style: .orthogonal)
+        let store = BoardStore(board: Board(name: "Test", nodes: [source, target], edges: [edge]))
+
+        _ = store.routeCache.routes(for: store.board)
+        XCTAssertEqual(store.routeCache.recomputationCount, 1)
+
+        store.pan(by: CGSize(width: 120, height: -40))
+        store.setZoom(1.5)
+        store.selectNode(source.id)
+        store.updateSelectedNode(title: "Renamed Source", tint: .purple)
+        _ = store.routeCache.routes(for: store.board)
+        XCTAssertEqual(store.routeCache.recomputationCount, 1)
+
+        store.moveNodes([target.id], byWorldDelta: CGSize(width: 64, height: 32))
+        _ = store.routeCache.routes(for: store.board)
+        XCTAssertEqual(store.routeCache.recomputationCount, 2)
+    }
+
+    func testConnectorLabelWrapsLongLabelsInsteadOfTruncatingToSingleLine() {
+        let shortSize = BoardRenderer.connectorLabelSize(for: "fills")
+        let longSize = BoardRenderer.connectorLabelSize(for: "adjusts coagulant feed rate based on raw turbidity reading")
+
+        XCTAssertGreaterThan(longSize.height, shortSize.height)
+        XCTAssertLessThanOrEqual(longSize.width, BoardRenderer.labelMaxTextWidth + BoardRenderer.labelHorizontalPadding * 2 + 1)
+    }
+
+    func testExportRendererContentBoundsIncludesRoutedPerimeterConnectors() {
+        let source = testNode(title: "Source", x: 0, y: 0, width: 100, height: 80)
+        let blocker = testNode(title: "Blocker", x: 150, y: -40, width: 100, height: 160)
+        let target = testNode(title: "Target", x: 300, y: 0, width: 100, height: 80)
+        let edge = DiagramEdge(sourceNodeID: source.id, targetNodeID: target.id, label: "detours around", style: .orthogonal)
+        let board = Board(name: "Detour", nodes: [source, blocker, target], edges: [edge])
+
+        let renderer = BoardExportRenderer(board: board)
+        let route = renderer.routes[edge.id]
+        XCTAssertNotNil(route)
+
+        for point in route?.points ?? [] {
+            XCTAssertTrue(
+                renderer.contentBounds.contains(point),
+                "Expected contentBounds \(renderer.contentBounds) to contain routed point \(point)"
+            )
+        }
+    }
+
+    func testExportSVGCreatesValidVectorMarkup() throws {
+        let source = testNode(title: "API Gateway", x: 0, y: 0, width: 180, height: 92)
+        let target = testNode(title: "Postgres & Cache", x: 280, y: 0, width: 180, height: 92)
+        let edge = DiagramEdge(sourceNodeID: source.id, targetNodeID: target.id, label: "reads <fast>", style: .orthogonal)
+        let store = BoardStore(board: Board(name: "Service Map", nodes: [source, target], edges: [edge]))
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("InfraCanvas-\(UUID().uuidString)")
+            .appendingPathExtension("svg")
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        try store.exportSVG(to: url, options: BoardExportOptions(appearance: .light, backgroundMode: .transparent))
+
+        let svg = try String(contentsOf: url, encoding: .utf8)
+        XCTAssertTrue(svg.contains("<svg"))
+        XCTAssertTrue(svg.contains("</svg>"))
+        XCTAssertTrue(svg.contains("API Gateway"))
+        XCTAssertTrue(svg.contains("Postgres &amp; Cache"))
+        XCTAssertTrue(svg.contains("reads &lt;fast&gt;"))
+        XCTAssertFalse(svg.contains("<rect x=\"0\" y=\"0\""))
+    }
+
+    func testTransparentPNGExportLeavesCornerTransparent() throws {
+        let board = Board(name: "Alpha", nodes: [testNode(title: "Node", x: 0, y: 0)], edges: [])
+        let renderer = BoardExportRenderer(
+            board: board,
+            options: BoardExportOptions(appearance: .light, backgroundMode: .transparent, scale: 1)
+        )
+        let pngData = try renderer.pngData()
+        let rep = try XCTUnwrap(NSBitmapImageRep(data: pngData))
+        let cornerColor = try XCTUnwrap(rep.colorAt(x: 2, y: 2))
+
+        XCTAssertEqual(cornerColor.alphaComponent, 0, accuracy: 0.01)
+    }
+
+    func testCopyAsPNGAndSVGPopulatePasteboard() {
+        let first = testNode(title: "First", x: 0, y: 0)
+        let second = testNode(title: "Second", x: 240, y: 0)
+        let store = BoardStore(board: Board(name: "Clipboard", nodes: [first, second], edges: []))
+
+        let pngPasteboard = NSPasteboard.withUniqueName()
+        store.selectNode(first.id)
+        store.copyAsPNG(selectionOnly: true, to: pngPasteboard)
+        let pngData = pngPasteboard.data(forType: .png)
+        XCTAssertNotNil(pngData)
+        XCTAssertEqual(Array((pngData ?? Data()).prefix(8)), [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])
+
+        let svgPasteboard = NSPasteboard.withUniqueName()
+        store.copyAsSVG(selectionOnly: true, to: svgPasteboard)
+        let svgText = svgPasteboard.string(forType: .string)
+        XCTAssertNotNil(svgText)
+        XCTAssertTrue(svgText?.contains("First") == true)
+        XCTAssertFalse(svgText?.contains("Second") == true)
+    }
+
+    func testComponentTemplateDragPayloadRoundTrips() {
+        let router = ComponentTemplate.library.first { $0.title == "Router" && $0.category == .network }
+        XCTAssertNotNil(router)
+
+        let encoded = router?.dragString ?? ""
+        XCTAssertTrue(encoded.hasPrefix(ComponentTemplate.dragPayloadPrefix))
+
+        let decoded = ComponentTemplate.fromDragString(encoded)
+        XCTAssertEqual(decoded?.title, "Router")
+        XCTAssertEqual(decoded?.category, .network)
+        XCTAssertNil(ComponentTemplate.fromDragString("plain text"))
+    }
+
+    func testAddingRepeatedTemplatesStaggersPositionsInsteadOfStacking() {
+        let store = BoardStore(board: Board(name: "Stagger", nodes: [], edges: []))
+
+        store.addNode(from: ComponentTemplate.defaultTemplate)
+        store.addNode(from: ComponentTemplate.defaultTemplate)
+
+        XCTAssertEqual(store.board.nodes.count, 2)
+        XCTAssertNotEqual(store.board.nodes[0].position, store.board.nodes[1].position)
+    }
+
+    func testResizingFromLeftAndBottomHandlesAnchorsOppositeEdges() {
+        let node = testNode(title: "Box", x: 100, y: 100, width: 200, height: 120)
+        let originalRect = CGRect(x: 100, y: 100, width: 200, height: 120)
+        let store = BoardStore(board: Board(name: "Resize", nodes: [node], edges: []))
+
+        store.resizeNode(
+            node.id,
+            from: originalRect,
+            handle: .left,
+            byScreenDelta: CGSize(width: -40, height: 0),
+            snapToGrid: false
+        )
+        XCTAssertEqual(store.board.nodes[0].x, 60, accuracy: 0.001)
+        XCTAssertEqual(store.board.nodes[0].width, 240, accuracy: 0.001)
+        XCTAssertEqual(store.board.nodes[0].x + store.board.nodes[0].width, 300, accuracy: 0.001)
+
+        // Clamping to minimum width keeps right edge anchored at 300.
+        store.resizeNode(
+            node.id,
+            from: originalRect,
+            handle: .left,
+            byScreenDelta: CGSize(width: 500, height: 0),
+            snapToGrid: false
+        )
+        XCTAssertEqual(store.board.nodes[0].width, store.minimumNodeWidth, accuracy: 0.001)
+        XCTAssertEqual(store.board.nodes[0].x + store.board.nodes[0].width, 300, accuracy: 0.001)
+
+        // Bottom handle keeps top edge anchored at 220.
+        store.resizeNode(
+            node.id,
+            from: originalRect,
+            handle: .bottom,
+            byScreenDelta: CGSize(width: 0, height: -30),
+            snapToGrid: false
+        )
+        XCTAssertEqual(store.board.nodes[0].y, 70, accuracy: 0.001)
+        XCTAssertEqual(store.board.nodes[0].height, 150, accuracy: 0.001)
+        XCTAssertEqual(store.board.nodes[0].y + store.board.nodes[0].height, 220, accuracy: 0.001)
+    }
+
+    func testResizingTopLeftCornerPreservesAspectRatioWithBottomRightAnchored() {
+        let node = testNode(title: "Box", x: 100, y: 100, width: 200, height: 100)
+        let originalRect = CGRect(x: 100, y: 100, width: 200, height: 100)
+        let store = BoardStore(board: Board(name: "Aspect", nodes: [node], edges: []))
+
+        store.resizeNode(
+            node.id,
+            from: originalRect,
+            handle: .topLeft,
+            byScreenDelta: CGSize(width: -100, height: 10),
+            preserveAspectRatio: true,
+            snapToGrid: false
+        )
+
+        XCTAssertEqual(store.board.nodes[0].width, 300, accuracy: 0.001)
+        XCTAssertEqual(store.board.nodes[0].height, 150, accuracy: 0.001)
+        XCTAssertEqual(store.board.nodes[0].x + store.board.nodes[0].width, 300, accuracy: 0.001)
+        XCTAssertEqual(store.board.nodes[0].y, 100, accuracy: 0.001)
+    }
+
+    func testSmartAlignmentSnapsMovingNodeToNeighborEdgesAndCenters() {
+        let anchor = CGRect(x: 200, y: 100, width: 180, height: 92)
+        let moving = CGRect(x: 204, y: 260, width: 180, height: 92)
+
+        let result = SmartAlignmentEngine.align(movingBounds: moving, against: [anchor], threshold: 6)
+
+        XCTAssertEqual(result.snappedDelta.width, -4, accuracy: 0.001)
+        XCTAssertEqual(result.snappedDelta.height, 0, accuracy: 0.001)
+        XCTAssertEqual(result.guides.count, 1)
+        XCTAssertEqual(result.guides.first?.axis, .vertical)
+        XCTAssertEqual(result.guides.first?.coordinate ?? 0, 200, accuracy: 0.001)
+    }
+
+    func testMoveNodesWithSmartAlignSnapsAlignedAxisAndReturnsGuides() {
+        let anchor = testNode(title: "Anchor", x: 100, y: 100, width: 180, height: 92)
+        let moving = testNode(title: "Moving", x: 100, y: 300, width: 180, height: 92)
+        let store = BoardStore(board: Board(name: "Guides", nodes: [anchor, moving], edges: []))
+        let originals = store.positions(for: [moving.id])
+
+        let guides = store.moveNodes(
+            [moving.id],
+            from: originals,
+            byScreenDelta: CGSize(width: 4, height: -15),
+            snapToGrid: false,
+            smartAlign: true,
+            alignmentThreshold: 6,
+            registerUndo: false
+        )
+
+        XCTAssertEqual(store.board.nodes[1].x, 100, accuracy: 0.001)
+        XCTAssertEqual(store.board.nodes[1].y, 285, accuracy: 0.001)
+        XCTAssertTrue(guides.contains { $0.axis == .vertical && abs($0.coordinate - 100) < 0.01 })
+    }
+
+    func testPanViewportToCenterPositionsRequestedWorldPointAtViewportCenter() {
+        let store = BoardStore(board: Board(name: "Minimap", nodes: [], edges: []))
+        store.zoom = 1.5
+
+        store.panViewportToCenter(worldPoint: CGPoint(x: 400, y: 200), viewportSize: CGSize(width: 1000, height: 600))
+
+        let screenX = 400 * store.zoom + store.viewportOffset.width
+        let screenY = 200 * store.zoom + store.viewportOffset.height
+        XCTAssertEqual(screenX, 500, accuracy: 0.001)
+        XCTAssertEqual(screenY, 300, accuracy: 0.001)
+    }
+
+    func testSavingAndLoadingNodeShapesStylesArrowsAndGroupFrames() throws {
+        var source = testNode(title: "Decision", x: 0, y: 0, width: 196, height: 112)
+        source.shape = .diamond
+        source.fillStyle = .tinted
+        source.borderStyle = .dashed
+        source.hasShadow = true
+
+        var target = testNode(title: "Primary DB", x: 300, y: 0, width: 180, height: 96)
+        target.shape = .cylinder
+        target.fillStyle = .solid
+
+        let edge = DiagramEdge(
+            sourceNodeID: source.id,
+            targetNodeID: target.id,
+            label: "syncs",
+            startArrow: .circle,
+            endArrow: .diamond,
+            style: .curved,
+            kind: .fiber
+        )
+        let group = DiagramGroup(name: "Data Tier", nodeIDs: [source.id, target.id], tint: .orange, showsFrame: true)
+        let board = Board(
+            name: "Visual Styles",
+            nodes: [source, target],
+            edges: [edge],
+            groups: [group],
+            lineJumpsEnabled: false
+        )
+        let store = BoardStore(board: board)
+        let url = temporaryBoardURL()
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        try store.save(to: url)
+
+        let loaded = BoardStore(board: .blank)
+        try loaded.load(from: url)
+
+        XCTAssertEqual(loaded.board, board)
+        XCTAssertEqual(loaded.board.nodes[0].shape, .diamond)
+        XCTAssertEqual(loaded.board.nodes[0].fillStyle, .tinted)
+        XCTAssertEqual(loaded.board.nodes[0].borderStyle, .dashed)
+        XCTAssertTrue(loaded.board.nodes[0].hasShadow)
+        XCTAssertEqual(loaded.board.nodes[1].shape, .cylinder)
+        XCTAssertEqual(loaded.board.edges[0].style, .curved)
+        XCTAssertEqual(loaded.board.edges[0].startArrow, .circle)
+        XCTAssertEqual(loaded.board.edges[0].endArrow, .diamond)
+        XCTAssertEqual(loaded.board.groups[0].tint, .orange)
+        XCTAssertFalse(loaded.board.lineJumpsEnabled)
+    }
+
+    func testReverseEdgeSwapsEndpointsAndManualWaypointsWithUndo() {
+        let source = testNode(title: "Source", x: 0, y: 0)
+        let target = testNode(title: "Target", x: 300, y: 0)
+        let route = ManualConnectorRoute(
+            sourceSide: .right,
+            targetSide: .left,
+            waypoints: [DiagramPoint(CGPoint(x: 120, y: 120)), DiagramPoint(CGPoint(x: 220, y: 120))]
+        )
+        let edge = DiagramEdge(sourceNodeID: source.id, targetNodeID: target.id, label: "flow", style: .orthogonal, manualRoute: route)
+        let store = BoardStore(board: Board(name: "Reverse", nodes: [source, target], edges: [edge]))
+
+        store.reverseEdge(edge.id)
+
+        XCTAssertEqual(store.board.edges[0].sourceNodeID, target.id)
+        XCTAssertEqual(store.board.edges[0].targetNodeID, source.id)
+        XCTAssertEqual(store.board.edges[0].manualRoute?.sourceSide, .left)
+        XCTAssertEqual(store.board.edges[0].manualRoute?.targetSide, .right)
+        XCTAssertEqual(store.board.edges[0].manualRoute?.waypoints.first?.point, CGPoint(x: 220, y: 120))
+
+        store.undo()
+        XCTAssertEqual(store.board.edges[0].sourceNodeID, source.id)
+        XCTAssertEqual(store.board.edges[0].targetNodeID, target.id)
+    }
+
+    func testBulkStyleUpdateAndMatchSizeApplyAcrossSelection() {
+        let first = testNode(title: "First", x: 0, y: 0, width: 220, height: 110)
+        let second = testNode(title: "Second", x: 300, y: 0, width: 160, height: 80)
+        let store = BoardStore(board: Board(name: "Bulk", nodes: [first, second], edges: []))
+
+        store.selectNodes([first.id, second.id])
+        store.updateSelectedNodes(tint: .green, shape: .pill, fillStyle: .tinted, borderStyle: .dashed)
+        store.matchSelectedNodesSize(.horizontal)
+        store.matchSelectedNodesSize(.vertical)
+
+        for node in store.board.nodes {
+            XCTAssertEqual(node.tint, .green)
+            XCTAssertEqual(node.shape, .pill)
+            XCTAssertEqual(node.fillStyle, .tinted)
+            XCTAssertEqual(node.borderStyle, .dashed)
+            XCTAssertEqual(node.width, 220)
+            XCTAssertEqual(node.height, 110)
+        }
+    }
+
+    func testBackgroundContainerNodesAreExcludedFromConnectorObstacleAvoidance() {
+        var zone = testNode(title: "VPC", x: -40, y: -40, width: 520, height: 200)
+        zone.shape = .container
+        let left = testNode(title: "Left", x: 0, y: 20, width: 100, height: 80)
+        let right = testNode(title: "Right", x: 300, y: 20, width: 100, height: 80)
+        let edge = DiagramEdge(sourceNodeID: left.id, targetNodeID: right.id, label: "internal", style: .orthogonal)
+        let board = Board(name: "Container", nodes: [zone, left, right], edges: [edge])
+
+        let routes = BoardRouteCache.computeRoutes(for: board)
+        let route = routes[edge.id]
+        XCTAssertNotNil(route)
+        // Direct horizontal route inside the VPC instead of detouring around the VPC bounds.
+        XCTAssertEqual(route?.bendCount, 0)
+        XCTAssertEqual(route?.start.y ?? 0, 60, accuracy: 0.5)
+        XCTAssertEqual(route?.end.y ?? 0, 60, accuracy: 0.5)
+    }
+
+    func testSVGRendersDiamondCylinderCurvedConnectorAndGroupFrame() {
+        var decision = testNode(title: "Valid?", x: 0, y: 0, width: 180, height: 100)
+        decision.shape = .diamond
+        var db = testNode(title: "Orders DB", x: 320, y: 0, width: 180, height: 96)
+        db.shape = .cylinder
+        let edge = DiagramEdge(
+            sourceNodeID: decision.id,
+            targetNodeID: db.id,
+            label: "writes",
+            startArrow: .circle,
+            endArrow: .open,
+            style: .curved
+        )
+        let group = DiagramGroup(name: "Core Flow", nodeIDs: [decision.id, db.id], tint: .purple, showsFrame: true)
+        let board = Board(name: "Rich SVG", nodes: [decision, db], edges: [edge], groups: [group])
+
+        let svg = BoardExportRenderer(board: board).svgString()
+
+        XCTAssertTrue(svg.contains("<polygon points="))
+        XCTAssertTrue(svg.contains("<ellipse "))
+        XCTAssertTrue(svg.contains(" C "))
+        XCTAssertTrue(svg.contains("<circle "))
+        XCTAssertTrue(svg.contains("Core Flow"))
+    }
+
+    func testMultiPageWorkflowPersistsAndSupportsUndo() throws {
+        let store = BoardStore(board: Board(name: "MultiPage", nodes: [testNode(title: "Overview Node")], edges: []))
+        XCTAssertEqual(store.pages.count, 1)
+        XCTAssertEqual(store.activePageIndex, 0)
+
+        store.addPage(named: "Network")
+        XCTAssertEqual(store.pages.count, 2)
+        XCTAssertEqual(store.activePageIndex, 1)
+        XCTAssertTrue(store.board.nodes.isEmpty)
+
+        store.addNode(from: ComponentTemplate.defaultTemplate)
+        XCTAssertEqual(store.board.nodes.count, 1)
+
+        store.renamePage(at: 1, to: "Network Topology")
+        XCTAssertEqual(store.pages[1].name, "Network Topology")
+
+        let url = temporaryBoardURL()
+        defer { try? FileManager.default.removeItem(at: url) }
+        try store.save(to: url)
+
+        let reloaded = BoardStore(board: .blank)
+        try reloaded.load(from: url)
+        XCTAssertEqual(reloaded.pages.count, 2)
+        XCTAssertEqual(reloaded.activePageIndex, 1)
+        XCTAssertEqual(reloaded.pages[1].name, "Network Topology")
+        XCTAssertEqual(reloaded.board.nodes.count, 1)
+
+        reloaded.selectPage(at: 0)
+        XCTAssertEqual(reloaded.board.nodes.first?.title, "Overview Node")
+
+        reloaded.deletePage(at: 1)
+        XCTAssertEqual(reloaded.pages.count, 1)
+        reloaded.undo()
+        XCTAssertEqual(reloaded.pages.count, 2)
+    }
+
+    func testLockedNodesIgnoreMoveResizeAlignAndDelete() {
+        let locked = testNode(title: "Locked", x: 100, y: 100, width: 180, height: 92)
+        let unlocked = testNode(title: "Free", x: 320, y: 100, width: 180, height: 92)
+        let store = BoardStore(board: Board(name: "Lock", nodes: [locked, unlocked], edges: []))
+
+        store.setLocked(true, for: [locked.id])
+        store.selectNodes([locked.id, unlocked.id])
+        store.moveNodes([locked.id, unlocked.id], byWorldDelta: CGSize(width: 50, height: 50))
+        store.resizeNode(locked.id, from: CGRect(x: 100, y: 100, width: 180, height: 92), handle: .right, byScreenDelta: CGSize(width: 40, height: 0), snapToGrid: false)
+        store.deleteSelection()
+
+        XCTAssertEqual(store.board.nodes.count, 1)
+        XCTAssertEqual(store.board.nodes[0].id, locked.id)
+        XCTAssertEqual(store.board.nodes[0].x, 100)
+        XCTAssertEqual(store.board.nodes[0].y, 100)
+        XCTAssertEqual(store.board.nodes[0].width, 180)
+    }
+
+    func testHiddenNodesAreOmittedFromRoutesAndRestoredByShowAll() {
+        let first = testNode(title: "First", x: 0, y: 0)
+        let second = testNode(title: "Second", x: 260, y: 0)
+        let edge = DiagramEdge(sourceNodeID: first.id, targetNodeID: second.id, label: "link")
+        let store = BoardStore(board: Board(name: "Hide", nodes: [first, second], edges: [edge]))
+
+        store.setHidden(true, for: [second.id])
+        XCTAssertTrue(BoardRouteCache.computeRoutes(for: store.board).isEmpty)
+
+        store.showAllHiddenNodes()
+        XCTAssertFalse(store.board.nodes[1].isHidden)
+        XCTAssertEqual(BoardRouteCache.computeRoutes(for: store.board).count, 1)
+    }
+
+    func testShapeDataMetadataAndFindOnCanvasMatchFields() {
+        let node = testNode(title: "API", x: 20, y: 20)
+        let store = BoardStore(board: Board(name: "Data", nodes: [node], edges: []))
+
+        store.addMetadataField(to: node.id, key: "CIDR", value: "10.24.0.0/16")
+        XCTAssertEqual(store.board.nodes[0].metadata.count, 1)
+        XCTAssertEqual(store.matchingNodeIDs(for: "10.24.0"), [node.id])
+
+        let fieldID = store.board.nodes[0].metadata[0].id
+        store.updateMetadataField(nodeID: node.id, fieldID: fieldID, value: "10.99.0.0/16")
+        XCTAssertEqual(store.matchingNodeIDs(for: "10.99"), [node.id])
+
+        store.removeMetadataField(nodeID: node.id, fieldID: fieldID)
+        XCTAssertTrue(store.board.nodes[0].metadata.isEmpty)
+    }
+
+    func testAutoLayoutArrangesNodesIntoDistinctLayers() {
+        let a = testNode(title: "A", x: 0, y: 0, width: 180, height: 92)
+        let b = testNode(title: "B", x: 0, y: 0, width: 180, height: 92)
+        let c = testNode(title: "C", x: 0, y: 0, width: 180, height: 92)
+        let edges = [
+            DiagramEdge(sourceNodeID: a.id, targetNodeID: b.id, label: ""),
+            DiagramEdge(sourceNodeID: b.id, targetNodeID: c.id, label: "")
+        ]
+        let store = BoardStore(board: Board(name: "Layout", nodes: [a, b, c], edges: edges))
+
+        store.autoLayout(direction: .leftToRight)
+        XCTAssertLessThan(store.board.nodes[0].x, store.board.nodes[1].x)
+        XCTAssertLessThan(store.board.nodes[1].x, store.board.nodes[2].x)
+
+        store.autoLayout(direction: .topToBottom)
+        XCTAssertGreaterThan(store.board.nodes[0].y, store.board.nodes[1].y)
+        XCTAssertGreaterThan(store.board.nodes[1].y, store.board.nodes[2].y)
+    }
+
+    func testMermaidExportAndImportRoundTripShapesSubgraphsAndEdges() {
+        let mermaid = """
+        flowchart LR
+            client([Browser]) -->|HTTPS| api(API Gateway)
+            subgraph data["Data Layer"]
+                api --> db[(Orders DB)]
+                api -.-> cache(Redis Cache)
+            end
+            check{Valid?} <--> api
+        """
+
+        let imported = MermaidCodec.importMermaid(mermaid, boardName: "Mermaid Test")
+        XCTAssertEqual(imported.nodes.count, 5)
+        XCTAssertEqual(imported.edges.count, 4)
+        XCTAssertEqual(imported.groups.count, 1)
+        XCTAssertEqual(imported.groups[0].name, "Data Layer")
+        XCTAssertEqual(imported.nodes.first { $0.title == "Orders DB" }?.shape, .cylinder)
+        XCTAssertEqual(imported.nodes.first { $0.title == "Valid?" }?.shape, .diamond)
+        XCTAssertEqual(imported.nodes.first { $0.title == "Browser" }?.shape, .pill)
+
+        let exported = MermaidCodec.exportMermaid(board: imported)
+        XCTAssertTrue(exported.contains("flowchart LR"))
+        XCTAssertTrue(exported.contains("subgraph"))
+        XCTAssertTrue(exported.contains("[(\"Orders DB\")]"))
+        XCTAssertTrue(exported.contains("{\"Valid?\"}"))
+        XCTAssertTrue(exported.contains("<-->"))
+        XCTAssertTrue(exported.contains("-.->"))
+    }
+
+    func testStarterBoardTemplatesBuildValidPages() {
+        XCTAssertGreaterThanOrEqual(BoardTemplates.all.count, 5)
+        for template in BoardTemplates.all {
+            let pages = template.makePages()
+            XCTAssertFalse(pages.isEmpty, "Template \(template.title) should create at least one page")
+            if template.id != "blank" {
+                XCTAssertFalse(pages[0].nodes.isEmpty, "Template \(template.title) should include starter nodes")
+            }
+        }
+    }
+
     private func testNode(
         title: String,
         x: Double = 10,

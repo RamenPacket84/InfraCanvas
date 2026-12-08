@@ -6,11 +6,16 @@ import UniformTypeIdentifiers
 @MainActor
 final class BoardStore: ObservableObject {
     @Published var board: Board
+    @Published private(set) var pages: [BoardPage]
+    @Published private(set) var activePageIndex: Int = 0
     @Published private(set) var fileURL: URL?
     @Published private(set) var isDirty = false
     @Published private(set) var canUndo = false
     @Published private(set) var canRedo = false
     @Published private(set) var lastFileError: String?
+    @Published var isShowingTemplateGallery = false
+    @Published var isShowingMermaidImport = false
+    @Published var isFindBarPresented = false
     @Published var selectedNodeID: DiagramNode.ID?
     @Published var selectedNodeIDs: Set<DiagramNode.ID> = []
     @Published var selectedEdgeID: DiagramEdge.ID?
@@ -27,6 +32,11 @@ final class BoardStore: ObservableObject {
     @Published var viewportOffset = CGSize(width: 40, height: 40)
     @Published var zoom: CGFloat = 1
     @Published var snapToGrid = true
+    @Published var isTextInputFocused = false
+
+    let routeCache = BoardRouteCache()
+    var viewportSize = CGSize(width: 960, height: 640)
+    var lastExportOptions = BoardExportOptions()
 
     let minimumZoom: CGFloat = 0.35
     let maximumZoom: CGFloat = 2.5
@@ -36,14 +46,25 @@ final class BoardStore: ObservableObject {
 
     private let maximumHistoryDepth = 100
     private var savedBoardSnapshot: Board
+    private var savedPagesSnapshot: [BoardPage]
     private var undoStack: [BoardHistoryState] = []
     private var redoStack: [BoardHistoryState] = []
     private var activeInspectorTextEdit: InspectorTextEdit?
     private var hasPresentedSymbolAvailabilityWarning = false
 
-    init(board: Board = .blank) {
-        self.board = board
-        savedBoardSnapshot = board
+    var isInspectorTextEditingActive: Bool {
+        activeInspectorTextEdit != nil
+    }
+
+    init(board: Board = .blank, pages: [BoardPage]? = nil, activePageIndex: Int = 0) {
+        let initialPages = (pages?.isEmpty == false) ? pages! : [BoardPage(from: board, pageName: "Page 1")]
+        let clampedIndex = min(max(activePageIndex, 0), initialPages.count - 1)
+        self.pages = initialPages
+        self.activePageIndex = clampedIndex
+        let resolvedBoard = initialPages[clampedIndex].asBoard(documentName: board.name)
+        self.board = resolvedBoard
+        self.savedBoardSnapshot = resolvedBoard
+        self.savedPagesSnapshot = initialPages
     }
 
     var documentTitle: String {
@@ -110,6 +131,295 @@ final class BoardStore: ObservableObject {
         selectedNodeIDs.count == 2
     }
 
+    var canSelectAllNodes: Bool {
+        !board.nodes.isEmpty
+    }
+
+    var canZoomToSelection: Bool {
+        !selectedNodeIDs.isEmpty || selectedEdgeID != nil
+    }
+
+    func selectAllNodes() {
+        let selectable = board.nodes.filter { !$0.isHidden }
+        guard !selectable.isEmpty else { return }
+        selectNodes(Set(selectable.map(\.id)))
+    }
+
+    // MARK: - Multi-Page Management
+
+    func syncActivePage() {
+        guard pages.indices.contains(activePageIndex) else { return }
+        pages[activePageIndex].nodes = board.nodes
+        pages[activePageIndex].edges = board.edges
+        pages[activePageIndex].groups = board.groups
+        pages[activePageIndex].backgroundStyle = board.backgroundStyle
+        pages[activePageIndex].lineJumpsEnabled = board.lineJumpsEnabled
+    }
+
+    func selectPage(at index: Int) {
+        guard pages.indices.contains(index), index != activePageIndex else { return }
+        endInspectorTextEditing()
+        syncActivePage()
+        activePageIndex = index
+        board = pages[index].asBoard(documentName: board.name)
+        resetInteractionState()
+        routeCache.invalidate()
+    }
+
+    func addPage(named name: String? = nil) {
+        endInspectorTextEditing()
+        syncActivePage()
+        registerUndoSnapshot()
+
+        let pageName = name?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
+            ? name!.trimmingCharacters(in: .whitespacesAndNewlines)
+            : "Page \(pages.count + 1)"
+        let newPage = BoardPage(name: pageName, backgroundStyle: board.backgroundStyle, lineJumpsEnabled: board.lineJumpsEnabled)
+        pages.append(newPage)
+        activePageIndex = pages.count - 1
+        board = newPage.asBoard(documentName: board.name)
+        resetInteractionState()
+        routeCache.invalidate()
+        markDirty()
+    }
+
+    func duplicateActivePage() {
+        endInspectorTextEditing()
+        syncActivePage()
+        guard pages.indices.contains(activePageIndex) else { return }
+        registerUndoSnapshot()
+
+        let current = pages[activePageIndex]
+        let copy = BoardPage(
+            id: UUID(),
+            name: "\(current.name) Copy",
+            nodes: current.nodes,
+            edges: current.edges,
+            groups: current.groups,
+            backgroundStyle: current.backgroundStyle,
+            lineJumpsEnabled: current.lineJumpsEnabled
+        )
+        let insertIndex = activePageIndex + 1
+        pages.insert(copy, at: insertIndex)
+        activePageIndex = insertIndex
+        board = copy.asBoard(documentName: board.name)
+        resetInteractionState()
+        routeCache.invalidate()
+        markDirty()
+    }
+
+    func renamePage(at index: Int, to newName: String) {
+        let trimmed = newName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard pages.indices.contains(index), !trimmed.isEmpty, pages[index].name != trimmed else { return }
+        syncActivePage()
+        registerUndoSnapshot()
+        pages[index].name = trimmed
+        markDirty()
+    }
+
+    func deletePage(at index: Int) {
+        guard pages.count > 1, pages.indices.contains(index) else { return }
+        endInspectorTextEditing()
+        syncActivePage()
+        registerUndoSnapshot()
+
+        pages.remove(at: index)
+        let nextIndex = min(activePageIndex, pages.count - 1)
+        activePageIndex = nextIndex
+        board = pages[nextIndex].asBoard(documentName: board.name)
+        resetInteractionState()
+        routeCache.invalidate()
+        markDirty()
+    }
+
+    func loadTemplate(_ template: BoardTemplate) {
+        guard confirmDiscardingUnsavedChangesIfNeeded() else { return }
+        let templatePages = template.makePages()
+        let effectivePages = templatePages.isEmpty ? [BoardPage(name: "Page 1")] : templatePages
+        let documentName = template.id == "blank" ? "Untitled Board" : template.title
+        pages = effectivePages
+        activePageIndex = 0
+        board = effectivePages[0].asBoard(documentName: documentName)
+        savedBoardSnapshot = board
+        savedPagesSnapshot = pages
+        fileURL = nil
+        clearHistory()
+        resetInteractionState()
+        routeCache.invalidate()
+        refreshDirtyState()
+        if board.nodes.isEmpty {
+            resetViewport()
+        } else {
+            zoomToFit()
+        }
+    }
+
+    // MARK: - Lock, Hide, Metadata, Auto-Layout, Find & Mermaid
+
+    func setLocked(_ locked: Bool, for ids: Set<DiagramNode.ID>) {
+        let affected = board.nodes.indices.filter { ids.contains(board.nodes[$0].id) && board.nodes[$0].isLocked != locked }
+        guard !affected.isEmpty else { return }
+        registerUndoSnapshot()
+        for index in affected {
+            board.nodes[index].isLocked = locked
+        }
+        markDirty()
+    }
+
+    func toggleLock(for id: DiagramNode.ID) {
+        guard let node = board.nodes.first(where: { $0.id == id }) else { return }
+        setLocked(!node.isLocked, for: [id])
+    }
+
+    func setHidden(_ hidden: Bool, for ids: Set<DiagramNode.ID>) {
+        let affected = board.nodes.indices.filter { ids.contains(board.nodes[$0].id) && board.nodes[$0].isHidden != hidden }
+        guard !affected.isEmpty else { return }
+        registerUndoSnapshot()
+        for index in affected {
+            board.nodes[index].isHidden = hidden
+        }
+        if hidden {
+            selectedNodeIDs.subtract(ids)
+            selectedNodeID = primaryNodeID(in: selectedNodeIDs)
+        }
+        markDirty()
+    }
+
+    func toggleHidden(for id: DiagramNode.ID) {
+        guard let node = board.nodes.first(where: { $0.id == id }) else { return }
+        setHidden(!node.isHidden, for: [id])
+    }
+
+    func showAllHiddenNodes() {
+        let hiddenIDs = Set(board.nodes.filter(\.isHidden).map(\.id))
+        guard !hiddenIDs.isEmpty else { return }
+        setHidden(false, for: hiddenIDs)
+    }
+
+    func addMetadataField(to nodeID: DiagramNode.ID, key: String = "Key", value: String = "") {
+        guard let index = board.nodes.firstIndex(where: { $0.id == nodeID }) else { return }
+        registerUndoSnapshot()
+        board.nodes[index].metadata.append(NodeMetadataField(key: key, value: value))
+        markDirty()
+    }
+
+    func updateMetadataField(nodeID: DiagramNode.ID, fieldID: NodeMetadataField.ID, key: String? = nil, value: String? = nil) {
+        guard let nodeIndex = board.nodes.firstIndex(where: { $0.id == nodeID }),
+              let fieldIndex = board.nodes[nodeIndex].metadata.firstIndex(where: { $0.id == fieldID }) else {
+            return
+        }
+        let field = board.nodes[nodeIndex].metadata[fieldIndex]
+        guard key.map({ $0 != field.key }) ?? false || value.map({ $0 != field.value }) ?? false else { return }
+        registerUndoSnapshot()
+        if let key { board.nodes[nodeIndex].metadata[fieldIndex].key = key }
+        if let value { board.nodes[nodeIndex].metadata[fieldIndex].value = value }
+        markDirty()
+    }
+
+    func removeMetadataField(nodeID: DiagramNode.ID, fieldID: NodeMetadataField.ID) {
+        guard let nodeIndex = board.nodes.firstIndex(where: { $0.id == nodeID }) else { return }
+        guard board.nodes[nodeIndex].metadata.contains(where: { $0.id == fieldID }) else { return }
+        registerUndoSnapshot()
+        board.nodes[nodeIndex].metadata.removeAll { $0.id == fieldID }
+        markDirty()
+    }
+
+    func autoLayout(direction: AutoLayoutDirection = .leftToRight) {
+        let positions = AutoLayoutEngine.layout(nodes: board.nodes, edges: board.edges, direction: direction)
+        guard !positions.isEmpty else { return }
+        registerUndoSnapshot()
+        for index in board.nodes.indices {
+            if let point = positions[board.nodes[index].id] {
+                board.nodes[index].x = Double(point.x)
+                board.nodes[index].y = Double(point.y)
+            }
+        }
+        markDirty()
+        zoomToFit()
+    }
+
+    func matchingNodeIDs(for query: String) -> [DiagramNode.ID] {
+        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !trimmed.isEmpty else { return [] }
+        return board.nodes.compactMap { node in
+            let haystack = (
+                [node.title, node.subtitle, node.notes]
+                + node.metadata.flatMap { [$0.key, $0.value] }
+            ).joined(separator: " ").lowercased()
+            return haystack.contains(trimmed) ? node.id : nil
+        }
+    }
+
+    func focusNode(_ id: DiagramNode.ID) {
+        guard let index = board.nodes.firstIndex(where: { $0.id == id }) else { return }
+        if board.nodes[index].isHidden {
+            setHidden(false, for: [id])
+        }
+        selectNode(id)
+        let node = board.nodes[index]
+        panViewportToCenter(worldPoint: CGPoint(x: node.x + node.width / 2, y: node.y + node.height / 2))
+    }
+
+    func copyAsMermaid(to pasteboard: NSPasteboard = .general) {
+        let mermaid = MermaidCodec.exportMermaid(board: board)
+        pasteboard.clearContents()
+        pasteboard.setString(mermaid, forType: .string)
+    }
+
+    func exportMermaid() {
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [.plainText]
+        panel.canCreateDirectories = true
+        panel.isExtensionHidden = false
+        panel.nameFieldStringValue = "\(exportFileBaseName).mmd"
+        panel.title = "Export Mermaid Flowchart"
+
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        let mermaid = MermaidCodec.exportMermaid(board: board)
+        do {
+            try withSecurityScopedAccess(to: url) {
+                try mermaid.write(to: url, atomically: true, encoding: .utf8)
+            }
+            lastFileError = nil
+        } catch {
+            presentFileError(error)
+        }
+    }
+
+    func importMermaid(_ source: String, intoNewPage: Bool = false) {
+        let imported = MermaidCodec.importMermaid(source, boardName: board.name)
+        guard !imported.nodes.isEmpty else { return }
+
+        if intoNewPage {
+            addPage(named: "Mermaid Import")
+        } else {
+            registerUndoSnapshot()
+        }
+
+        if intoNewPage {
+            board.nodes = imported.nodes
+            board.edges = imported.edges
+            board.groups = imported.groups
+        } else {
+            board.nodes.append(contentsOf: imported.nodes)
+            board.edges.append(contentsOf: imported.edges)
+            board.groups.append(contentsOf: imported.groups)
+        }
+        selectNodes(Set(imported.nodes.map(\.id)))
+        markDirty()
+        zoomToFit()
+    }
+
+    func handleEscape() {
+        if connectionSourceNodeID != nil {
+            cancelPendingConnection()
+        } else if activeTool != .select {
+            activeTool = .select
+        } else if hasSelection {
+            selectNode(nil, activateSelectTool: false)
+        }
+    }
+
     func undo() {
         endInspectorTextEditing()
         guard let previousState = undoStack.popLast() else { return }
@@ -145,6 +455,14 @@ final class BoardStore: ObservableObject {
 
         registerUndoSnapshot()
         board.backgroundStyle = backgroundStyle
+        markDirty()
+    }
+
+    func setLineJumpsEnabled(_ enabled: Bool) {
+        guard board.lineJumpsEnabled != enabled else { return }
+
+        registerUndoSnapshot()
+        board.lineJumpsEnabled = enabled
         markDirty()
     }
 
@@ -269,16 +587,36 @@ final class BoardStore: ObservableObject {
     func addNode(from template: ComponentTemplate) {
         registerUndoSnapshot()
 
+        var x = Double(160 - viewportOffset.width) / Double(zoom)
+        var y = Double(130 - viewportOffset.height) / Double(zoom)
+        if snapToGrid {
+            x = snappedValue(x)
+            y = snappedValue(y)
+        }
+
+        // Stagger slightly if a node already sits right at this insertion point.
+        let step = snapToGrid ? gridSize : 28.0
+        var attempts = 0
+        while attempts < 12,
+              board.nodes.contains(where: { abs($0.x - x) < 4 && abs($0.y - y) < 4 }) {
+            x += step
+            y -= step
+            attempts += 1
+        }
+
         let node = DiagramNode(
             title: template.title,
             subtitle: template.subtitle,
             symbolName: template.symbolName,
-            x: Double(160 - viewportOffset.width) / Double(zoom),
-            y: Double(130 - viewportOffset.height) / Double(zoom),
-            width: 180,
-            height: 92,
+            x: x,
+            y: y,
+            width: template.defaultWidth,
+            height: template.defaultHeight,
             tint: template.tint,
-            category: template.category
+            category: template.category,
+            shape: template.shape,
+            fillStyle: template.fillStyle,
+            borderStyle: template.borderStyle
         )
 
         board.nodes.append(node)
@@ -300,10 +638,13 @@ final class BoardStore: ObservableObject {
             symbolName: template.symbolName,
             x: Double(point.x),
             y: Double(point.y),
-            width: 180,
-            height: 92,
+            width: template.defaultWidth,
+            height: template.defaultHeight,
             tint: template.tint,
-            category: template.category
+            category: template.category,
+            shape: template.shape,
+            fillStyle: template.fillStyle,
+            borderStyle: template.borderStyle
         )
 
         board.nodes.append(node)
@@ -330,13 +671,68 @@ final class BoardStore: ObservableObject {
         moveNodes(ids, byWorldDelta: CGSize(width: worldDeltaX, height: worldDeltaY), registerUndo: registerUndo)
     }
 
-    func moveNodes(_ ids: Set<DiagramNode.ID>, from originalPositions: [DiagramNode.ID: CGPoint], byScreenDelta delta: CGSize, snapToGrid shouldSnap: Bool? = nil, registerUndo: Bool = true) {
-        guard !ids.isEmpty else { return }
+    @discardableResult
+    func moveNodes(
+        _ ids: Set<DiagramNode.ID>,
+        from originalPositions: [DiagramNode.ID: CGPoint],
+        byScreenDelta delta: CGSize,
+        snapToGrid shouldSnap: Bool? = nil,
+        smartAlign: Bool = false,
+        alignmentThreshold: CGFloat = 6,
+        registerUndo: Bool = true
+    ) -> [AlignmentGuide] {
+        guard !ids.isEmpty else { return [] }
         let worldDelta = CGSize(width: Double(delta.width / zoom), height: Double(delta.height / zoom))
         let snapped = shouldSnap ?? snapToGrid
-        let effectiveWorldDelta: CGSize
+        var effectiveWorldDelta = worldDelta
+        var activeGuides: [AlignmentGuide] = []
 
-        if snapped,
+        if smartAlign {
+            let proposedRects: [CGRect] = board.nodes.compactMap { node in
+                guard ids.contains(node.id), let origin = originalPositions[node.id] else { return nil }
+                return CGRect(
+                    x: origin.x + worldDelta.width,
+                    y: origin.y + worldDelta.height,
+                    width: node.width,
+                    height: node.height
+                )
+            }
+            if var movingBounds = proposedRects.first {
+                for rect in proposedRects.dropFirst() {
+                    movingBounds = movingBounds.union(rect)
+                }
+                let otherRects = board.nodes.compactMap { node -> CGRect? in
+                    ids.contains(node.id) ? nil : node.worldRect
+                }
+                let alignment = SmartAlignmentEngine.align(
+                    movingBounds: movingBounds,
+                    against: otherRects,
+                    threshold: alignmentThreshold
+                )
+                activeGuides = alignment.guides
+
+                let alignedX = alignment.guides.contains { $0.axis == .vertical }
+                let alignedY = alignment.guides.contains { $0.axis == .horizontal }
+
+                var resolvedDX = Double(worldDelta.width + alignment.snappedDelta.width)
+                var resolvedDY = Double(worldDelta.height + alignment.snappedDelta.height)
+
+                if snapped,
+                   let primaryID = primaryNodeID(in: ids),
+                   let primaryOrigin = originalPositions[primaryID] {
+                    if !alignedX {
+                        let rawPrimaryX = Double(primaryOrigin.x) + Double(worldDelta.width)
+                        resolvedDX = snappedValue(rawPrimaryX) - Double(primaryOrigin.x)
+                    }
+                    if !alignedY {
+                        let rawPrimaryY = Double(primaryOrigin.y) + Double(worldDelta.height)
+                        resolvedDY = snappedValue(rawPrimaryY) - Double(primaryOrigin.y)
+                    }
+                }
+
+                effectiveWorldDelta = CGSize(width: resolvedDX, height: resolvedDY)
+            }
+        } else if snapped,
            let primaryID = primaryNodeID(in: ids),
            let primaryOrigin = originalPositions[primaryID] {
             let rawPrimaryX = Double(primaryOrigin.x) + Double(worldDelta.width)
@@ -347,21 +743,23 @@ final class BoardStore: ObservableObject {
                 width: snappedPrimaryX - Double(primaryOrigin.x),
                 height: snappedPrimaryY - Double(primaryOrigin.y)
             )
-        } else {
-            effectiveWorldDelta = worldDelta
         }
+
+        let unlockedIDs = Set(board.nodes.filter { ids.contains($0.id) && !$0.isLocked }.map(\.id))
+        guard !unlockedIDs.isEmpty else { return [] }
 
         if registerUndo {
             registerUndoSnapshot()
         }
 
-        for index in board.nodes.indices where ids.contains(board.nodes[index].id) {
+        for index in board.nodes.indices where unlockedIDs.contains(board.nodes[index].id) {
             guard let originalPosition = originalPositions[board.nodes[index].id] else { continue }
             board.nodes[index].x = originalPosition.x + Double(effectiveWorldDelta.width)
             board.nodes[index].y = originalPosition.y + Double(effectiveWorldDelta.height)
         }
 
         markDirty()
+        return activeGuides
     }
 
     func nodeIDsMovedByDraggingNode(_ id: DiagramNode.ID) -> Set<DiagramNode.ID> {
@@ -382,6 +780,93 @@ final class BoardStore: ObservableObject {
 
     func size(for id: DiagramNode.ID) -> CGSize? {
         board.nodes.first(where: { $0.id == id })?.size
+    }
+
+    func worldRect(for id: DiagramNode.ID) -> CGRect? {
+        board.nodes.first(where: { $0.id == id })?.worldRect
+    }
+
+    func resizeNode(
+        _ id: DiagramNode.ID,
+        from originalRect: CGRect,
+        handle: ResizeHandle,
+        byScreenDelta delta: CGSize,
+        preserveAspectRatio: Bool = false,
+        snapToGrid shouldSnap: Bool? = nil,
+        registerUndo: Bool = true
+    ) {
+        guard let index = board.nodes.firstIndex(where: { $0.id == id }),
+              !board.nodes[index].isLocked else { return }
+        let dx = Double(delta.width / zoom)
+        let dy = Double(delta.height / zoom)
+        let shouldSnapEdges = shouldSnap ?? snapToGrid
+
+        var minX = Double(originalRect.minX)
+        var maxX = Double(originalRect.maxX)
+        var minY = Double(originalRect.minY)
+        var maxY = Double(originalRect.maxY)
+
+        switch handle {
+        case .left, .topLeft, .bottomLeft:
+            let rawMinX = Double(originalRect.minX) + dx
+            let snappedMinX = shouldSnapEdges ? snappedValue(rawMinX) : rawMinX
+            minX = min(snappedMinX, maxX - minimumNodeWidth)
+        case .right, .topRight, .bottomRight:
+            let rawMaxX = Double(originalRect.maxX) + dx
+            let snappedMaxX = shouldSnapEdges ? snappedValue(rawMaxX) : rawMaxX
+            maxX = max(snappedMaxX, minX + minimumNodeWidth)
+        case .top, .bottom:
+            break
+        }
+
+        switch handle {
+        case .bottom, .bottomLeft, .bottomRight:
+            let rawMinY = Double(originalRect.minY) + dy
+            let snappedMinY = shouldSnapEdges ? snappedValue(rawMinY) : rawMinY
+            minY = min(snappedMinY, maxY - minimumNodeHeight)
+        case .top, .topLeft, .topRight:
+            let rawMaxY = Double(originalRect.maxY) + dy
+            let snappedMaxY = shouldSnapEdges ? snappedValue(rawMaxY) : rawMaxY
+            maxY = max(snappedMaxY, minY + minimumNodeHeight)
+        case .left, .right:
+            break
+        }
+
+        var width = max(maxX - minX, minimumNodeWidth)
+        var height = max(maxY - minY, minimumNodeHeight)
+
+        if preserveAspectRatio && handle.isCorner {
+            let aspectRatio = max(Double(originalRect.width), minimumNodeWidth) / max(Double(originalRect.height), minimumNodeHeight)
+            if width / height > aspectRatio {
+                height = max(width / aspectRatio, minimumNodeHeight)
+                width = height * aspectRatio
+            } else {
+                width = max(height * aspectRatio, minimumNodeWidth)
+                height = width / aspectRatio
+            }
+
+            if handle == .topLeft || handle == .bottomLeft {
+                minX = Double(originalRect.maxX) - width
+            }
+            if handle == .bottomLeft || handle == .bottomRight {
+                minY = Double(originalRect.maxY) - height
+            }
+        }
+
+        let current = board.nodes[index]
+        guard current.x != minX || current.y != minY || current.width != width || current.height != height else {
+            return
+        }
+
+        if registerUndo {
+            registerUndoSnapshot()
+        }
+
+        board.nodes[index].x = minX
+        board.nodes[index].y = minY
+        board.nodes[index].width = width
+        board.nodes[index].height = height
+        markDirty()
     }
 
     func resizeNode(
@@ -447,13 +932,14 @@ final class BoardStore: ObservableObject {
     }
 
     func moveNodes(_ ids: Set<DiagramNode.ID>, byWorldDelta delta: CGSize, registerUndo: Bool = true) {
-        guard !ids.isEmpty else { return }
+        let unlockedIDs = Set(board.nodes.filter { ids.contains($0.id) && !$0.isLocked }.map(\.id))
+        guard !unlockedIDs.isEmpty else { return }
 
         if registerUndo {
             registerUndoSnapshot()
         }
 
-        for index in board.nodes.indices where ids.contains(board.nodes[index].id) {
+        for index in board.nodes.indices where unlockedIDs.contains(board.nodes[index].id) {
             board.nodes[index].x += Double(delta.width)
             board.nodes[index].y += Double(delta.height)
         }
@@ -521,15 +1007,16 @@ final class BoardStore: ObservableObject {
 
     func deleteSelection() {
         if !selectedNodeIDs.isEmpty {
+            let deletedIDs = Set(board.nodes.filter { selectedNodeIDs.contains($0.id) && !$0.isLocked }.map(\.id))
+            guard !deletedIDs.isEmpty else { return }
             registerUndoSnapshot()
 
-            let deletedIDs = selectedNodeIDs
             board.nodes.removeAll { deletedIDs.contains($0.id) }
             board.edges.removeAll { deletedIDs.contains($0.sourceNodeID) || deletedIDs.contains($0.targetNodeID) }
             removeDeletedNodesFromGroups(deletedIDs)
-            selectedNodeIDs = []
-            self.selectedNodeID = nil
-            selectedGroupID = nil
+            selectedNodeIDs.subtract(deletedIDs)
+            self.selectedNodeID = primaryNodeID(in: selectedNodeIDs)
+            selectedGroupID = group(matching: selectedNodeIDs)?.id
             connectionSourceNodeID = nil
             markDirty()
             return
@@ -544,75 +1031,247 @@ final class BoardStore: ObservableObject {
         }
     }
 
-    func updateSelectedNode(title: String? = nil, subtitle: String? = nil, notes: String? = nil, symbolName: String? = nil, tint: NodeTint? = nil, inspectorTextEdit: InspectorTextEdit? = nil) {
+    func updateSelectedNode(
+        title: String? = nil,
+        subtitle: String? = nil,
+        notes: String? = nil,
+        symbolName: String? = nil,
+        tint: NodeTint? = nil,
+        shape: NodeShape? = nil,
+        fillStyle: NodeFillStyle? = nil,
+        borderStyle: NodeBorderStyle? = nil,
+        hasShadow: Bool? = nil,
+        inspectorTextEdit: InspectorTextEdit? = nil
+    ) {
         guard let selectedNodeID, let index = board.nodes.firstIndex(where: { $0.id == selectedNodeID }) else { return }
 
-        updateNode(at: index, title: title, subtitle: subtitle, notes: notes, symbolName: symbolName, tint: tint, registerUndo: true, inspectorTextEdit: inspectorTextEdit)
+        updateNode(
+            at: index,
+            title: title,
+            subtitle: subtitle,
+            notes: notes,
+            symbolName: symbolName,
+            tint: tint,
+            shape: shape,
+            fillStyle: fillStyle,
+            borderStyle: borderStyle,
+            hasShadow: hasShadow,
+            registerUndo: true,
+            inspectorTextEdit: inspectorTextEdit
+        )
     }
 
-    func updateNode(_ id: DiagramNode.ID, title: String? = nil, subtitle: String? = nil, notes: String? = nil, symbolName: String? = nil, tint: NodeTint? = nil) {
+    func updateNode(
+        _ id: DiagramNode.ID,
+        title: String? = nil,
+        subtitle: String? = nil,
+        notes: String? = nil,
+        symbolName: String? = nil,
+        tint: NodeTint? = nil,
+        shape: NodeShape? = nil,
+        fillStyle: NodeFillStyle? = nil,
+        borderStyle: NodeBorderStyle? = nil,
+        hasShadow: Bool? = nil
+    ) {
         guard let index = board.nodes.firstIndex(where: { $0.id == id }) else { return }
-        updateNode(at: index, title: title, subtitle: subtitle, notes: notes, symbolName: symbolName, tint: tint, registerUndo: true)
+        updateNode(
+            at: index,
+            title: title,
+            subtitle: subtitle,
+            notes: notes,
+            symbolName: symbolName,
+            tint: tint,
+            shape: shape,
+            fillStyle: fillStyle,
+            borderStyle: borderStyle,
+            hasShadow: hasShadow,
+            registerUndo: true
+        )
     }
 
-    func updateSelectedNodes(tint: NodeTint? = nil, symbolName: String? = nil) {
+    func updateSelectedNodes(
+        tint: NodeTint? = nil,
+        symbolName: String? = nil,
+        shape: NodeShape? = nil,
+        fillStyle: NodeFillStyle? = nil,
+        borderStyle: NodeBorderStyle? = nil,
+        hasShadow: Bool? = nil
+    ) {
         guard !selectedNodeIDs.isEmpty else { return }
-        guard tint != nil || symbolName != nil else { return }
+        guard tint != nil || symbolName != nil || shape != nil || fillStyle != nil || borderStyle != nil || hasShadow != nil else { return }
 
         registerUndoSnapshot()
 
         for index in board.nodes.indices where selectedNodeIDs.contains(board.nodes[index].id) {
-            updateNode(at: index, symbolName: symbolName, tint: tint, registerUndo: false)
+            updateNode(
+                at: index,
+                symbolName: symbolName,
+                tint: tint,
+                shape: shape,
+                fillStyle: fillStyle,
+                borderStyle: borderStyle,
+                hasShadow: hasShadow,
+                registerUndo: false
+            )
         }
     }
 
-    private func updateNode(at index: Array<DiagramNode>.Index, title: String? = nil, subtitle: String? = nil, notes: String? = nil, symbolName: String? = nil, tint: NodeTint? = nil, registerUndo: Bool = false, inspectorTextEdit: InspectorTextEdit? = nil) {
+    func updateSelectedNodeGeometry(x: Double? = nil, y: Double? = nil, width: Double? = nil, height: Double? = nil) {
+        guard let selectedNodeID, let index = board.nodes.firstIndex(where: { $0.id == selectedNodeID }) else { return }
+
+        let targetX = x ?? board.nodes[index].x
+        let targetY = y ?? board.nodes[index].y
+        let targetW = max(width ?? board.nodes[index].width, minimumNodeWidth)
+        let targetH = max(height ?? board.nodes[index].height, minimumNodeHeight)
+
+        guard board.nodes[index].x != targetX
+            || board.nodes[index].y != targetY
+            || board.nodes[index].width != targetW
+            || board.nodes[index].height != targetH else {
+            return
+        }
+
+        registerUndoSnapshot()
+        board.nodes[index].x = targetX
+        board.nodes[index].y = targetY
+        board.nodes[index].width = targetW
+        board.nodes[index].height = targetH
+        markDirty()
+    }
+
+    func matchSelectedNodesSize(_ axis: DistributionAxis) {
+        guard selectedNodeIDs.count >= 2 else { return }
+        let selectedIndexes = board.nodes.indices.filter { selectedNodeIDs.contains(board.nodes[$0].id) }
+        guard let primaryIndex = selectedIndexes.first else { return }
+
+        registerUndoSnapshot()
+        switch axis {
+        case .horizontal:
+            let targetWidth = board.nodes[primaryIndex].width
+            for index in selectedIndexes {
+                board.nodes[index].width = targetWidth
+            }
+        case .vertical:
+            let targetHeight = board.nodes[primaryIndex].height
+            for index in selectedIndexes {
+                board.nodes[index].height = targetHeight
+            }
+        }
+        markDirty()
+    }
+
+    private func updateNode(
+        at index: Array<DiagramNode>.Index,
+        title: String? = nil,
+        subtitle: String? = nil,
+        notes: String? = nil,
+        symbolName: String? = nil,
+        tint: NodeTint? = nil,
+        shape: NodeShape? = nil,
+        fillStyle: NodeFillStyle? = nil,
+        borderStyle: NodeBorderStyle? = nil,
+        hasShadow: Bool? = nil,
+        registerUndo: Bool = false,
+        inspectorTextEdit: InspectorTextEdit? = nil
+    ) {
         let node = board.nodes[index]
         guard title.map({ $0 != node.title }) ?? false
             || subtitle.map({ $0 != node.subtitle }) ?? false
             || notes.map({ $0 != node.notes }) ?? false
             || symbolName.map({ $0 != node.symbolName }) ?? false
-            || tint.map({ $0 != node.tint }) ?? false else { return }
+            || tint.map({ $0 != node.tint }) ?? false
+            || shape.map({ $0 != node.shape }) ?? false
+            || fillStyle.map({ $0 != node.fillStyle }) ?? false
+            || borderStyle.map({ $0 != node.borderStyle }) ?? false
+            || hasShadow.map({ $0 != node.hasShadow }) ?? false else { return }
 
         if registerUndo {
             registerUndoSnapshot(for: inspectorTextEdit)
         }
 
-        if let title {
-            board.nodes[index].title = title
-            markDirty()
-        }
-
-        if let subtitle {
-            board.nodes[index].subtitle = subtitle
-            markDirty()
-        }
-
-        if let notes {
-            board.nodes[index].notes = notes
-            markDirty()
-        }
-
-        if let symbolName {
-            board.nodes[index].symbolName = symbolName
-            markDirty()
-        }
-
-        if let tint {
-            board.nodes[index].tint = tint
-            markDirty()
-        }
+        if let title { board.nodes[index].title = title }
+        if let subtitle { board.nodes[index].subtitle = subtitle }
+        if let notes { board.nodes[index].notes = notes }
+        if let symbolName { board.nodes[index].symbolName = symbolName }
+        if let tint { board.nodes[index].tint = tint }
+        if let shape { board.nodes[index].shape = shape }
+        if let fillStyle { board.nodes[index].fillStyle = fillStyle }
+        if let borderStyle { board.nodes[index].borderStyle = borderStyle }
+        if let hasShadow { board.nodes[index].hasShadow = hasShadow }
+        markDirty()
     }
 
-    func updateSelectedEdge(label: String? = nil, showsLabel: Bool? = nil, hasArrow: Bool? = nil, style: ConnectorStyle? = nil, kind: ConnectorKind? = nil, inspectorTextEdit: InspectorTextEdit? = nil) {
+    func updateSelectedEdge(
+        label: String? = nil,
+        showsLabel: Bool? = nil,
+        hasArrow: Bool? = nil,
+        startArrow: ConnectorArrowStyle? = nil,
+        endArrow: ConnectorArrowStyle? = nil,
+        style: ConnectorStyle? = nil,
+        kind: ConnectorKind? = nil,
+        inspectorTextEdit: InspectorTextEdit? = nil
+    ) {
         guard let selectedEdgeID, let index = board.edges.firstIndex(where: { $0.id == selectedEdgeID }) else { return }
 
-        updateEdge(at: index, label: label, showsLabel: showsLabel, hasArrow: hasArrow, style: style, kind: kind, registerUndo: true, inspectorTextEdit: inspectorTextEdit)
+        updateEdge(
+            at: index,
+            label: label,
+            showsLabel: showsLabel,
+            hasArrow: hasArrow,
+            startArrow: startArrow,
+            endArrow: endArrow,
+            style: style,
+            kind: kind,
+            registerUndo: true,
+            inspectorTextEdit: inspectorTextEdit
+        )
     }
 
-    func updateEdge(_ id: DiagramEdge.ID, label: String? = nil, showsLabel: Bool? = nil, hasArrow: Bool? = nil, style: ConnectorStyle? = nil, kind: ConnectorKind? = nil) {
+    func updateEdge(
+        _ id: DiagramEdge.ID,
+        label: String? = nil,
+        showsLabel: Bool? = nil,
+        hasArrow: Bool? = nil,
+        startArrow: ConnectorArrowStyle? = nil,
+        endArrow: ConnectorArrowStyle? = nil,
+        style: ConnectorStyle? = nil,
+        kind: ConnectorKind? = nil
+    ) {
         guard let index = board.edges.firstIndex(where: { $0.id == id }) else { return }
-        updateEdge(at: index, label: label, showsLabel: showsLabel, hasArrow: hasArrow, style: style, kind: kind, registerUndo: true)
+        updateEdge(
+            at: index,
+            label: label,
+            showsLabel: showsLabel,
+            hasArrow: hasArrow,
+            startArrow: startArrow,
+            endArrow: endArrow,
+            style: style,
+            kind: kind,
+            registerUndo: true
+        )
+    }
+
+    func reverseSelectedEdge() {
+        guard let selectedEdgeID else { return }
+        reverseEdge(selectedEdgeID)
+    }
+
+    func reverseEdge(_ id: DiagramEdge.ID) {
+        guard let index = board.edges.firstIndex(where: { $0.id == id }) else { return }
+        registerUndoSnapshot()
+
+        let oldSource = board.edges[index].sourceNodeID
+        board.edges[index].sourceNodeID = board.edges[index].targetNodeID
+        board.edges[index].targetNodeID = oldSource
+
+        if var manual = board.edges[index].manualRoute {
+            let oldSourceSide = manual.sourceSide
+            manual.sourceSide = manual.targetSide
+            manual.targetSide = oldSourceSide
+            manual.waypoints.reverse()
+            board.edges[index].manualRoute = manual
+        }
+        markDirty()
     }
 
     func setManualRoute(_ route: ManualConnectorRoute?, for edgeID: DiagramEdge.ID, registerUndo: Bool = true) {
@@ -673,17 +1332,22 @@ final class BoardStore: ObservableObject {
         markDirty()
     }
 
-    func updateSelectedGroup(name: String, inspectorTextEdit: InspectorTextEdit? = nil) {
+    func updateSelectedGroup(name: String? = nil, tint: NodeTint? = nil, showsFrame: Bool? = nil, inspectorTextEdit: InspectorTextEdit? = nil) {
         guard let selectedGroupID else { return }
-        updateGroup(selectedGroupID, name: name, inspectorTextEdit: inspectorTextEdit)
+        updateGroup(selectedGroupID, name: name, tint: tint, showsFrame: showsFrame, inspectorTextEdit: inspectorTextEdit)
     }
 
-    func updateGroup(_ id: DiagramGroup.ID, name: String, inspectorTextEdit: InspectorTextEdit? = nil) {
+    func updateGroup(_ id: DiagramGroup.ID, name: String? = nil, tint: NodeTint? = nil, showsFrame: Bool? = nil, inspectorTextEdit: InspectorTextEdit? = nil) {
         guard let index = board.groups.firstIndex(where: { $0.id == id }) else { return }
-        guard board.groups[index].name != name else { return }
+        let group = board.groups[index]
+        guard name.map({ $0 != group.name }) ?? false
+            || tint.map({ $0 != group.tint }) ?? false
+            || showsFrame.map({ $0 != group.showsFrame }) ?? false else { return }
         registerUndoSnapshot(for: inspectorTextEdit)
 
-        board.groups[index].name = name
+        if let name { board.groups[index].name = name }
+        if let tint { board.groups[index].tint = tint }
+        if let showsFrame { board.groups[index].showsFrame = showsFrame }
         markDirty()
     }
 
@@ -692,15 +1356,19 @@ final class BoardStore: ObservableObject {
         label: String? = nil,
         showsLabel: Bool? = nil,
         hasArrow: Bool? = nil,
+        startArrow: ConnectorArrowStyle? = nil,
+        endArrow: ConnectorArrowStyle? = nil,
         style: ConnectorStyle? = nil,
         kind: ConnectorKind? = nil,
         registerUndo: Bool = false,
         inspectorTextEdit: InspectorTextEdit? = nil
     ) {
         let edge = board.edges[index]
+        let resolvedEndArrow = endArrow ?? hasArrow.map { $0 ? ConnectorArrowStyle.filled : .none }
         guard label.map({ $0 != edge.label }) ?? false
             || showsLabel.map({ $0 != edge.showsLabel }) ?? false
-            || hasArrow.map({ $0 != edge.hasArrow }) ?? false
+            || startArrow.map({ $0 != edge.startArrow }) ?? false
+            || resolvedEndArrow.map({ $0 != edge.endArrow }) ?? false
             || style.map({ $0 != edge.style }) ?? false
             || kind.map({ $0 != edge.kind }) ?? false else { return }
 
@@ -708,30 +1376,13 @@ final class BoardStore: ObservableObject {
             registerUndoSnapshot(for: inspectorTextEdit)
         }
 
-        if let label {
-            board.edges[index].label = label
-            markDirty()
-        }
-
-        if let showsLabel {
-            board.edges[index].showsLabel = showsLabel
-            markDirty()
-        }
-
-        if let hasArrow {
-            board.edges[index].hasArrow = hasArrow
-            markDirty()
-        }
-
-        if let style {
-            board.edges[index].style = style
-            markDirty()
-        }
-
-        if let kind {
-            board.edges[index].kind = kind
-            markDirty()
-        }
+        if let label { board.edges[index].label = label }
+        if let showsLabel { board.edges[index].showsLabel = showsLabel }
+        if let startArrow { board.edges[index].startArrow = startArrow }
+        if let resolvedEndArrow { board.edges[index].endArrow = resolvedEndArrow }
+        if let style { board.edges[index].style = style }
+        if let kind { board.edges[index].kind = kind }
+        markDirty()
     }
 
     func handleConnectClick(on nodeID: DiagramNode.ID) {
@@ -829,6 +1480,14 @@ final class BoardStore: ObservableObject {
         viewportOffset.height += delta.height
     }
 
+    func panViewportToCenter(worldPoint: CGPoint, viewportSize overrideSize: CGSize? = nil) {
+        let size = effectiveViewportSize(overrideSize)
+        viewportOffset = CGSize(
+            width: size.width / 2 - worldPoint.x * zoom,
+            height: size.height / 2 - worldPoint.y * zoom
+        )
+    }
+
     func setZoom(_ newZoom: CGFloat, anchoredAt anchor: CGPoint? = nil) {
         let oldZoom = zoom
         let clampedZoom = min(max(newZoom, minimumZoom), maximumZoom)
@@ -858,10 +1517,79 @@ final class BoardStore: ObservableObject {
         zoom = 1
     }
 
+    func zoomToFit(viewportSize overrideSize: CGSize? = nil, padding: CGFloat = 64) {
+        let size = effectiveViewportSize(overrideSize)
+        guard !board.nodes.isEmpty else {
+            resetViewport()
+            return
+        }
+
+        let routes = routeCache.routes(for: board)
+        var targetBounds = bounds(for: board.nodes)
+        for route in routes.values {
+            for point in route.points {
+                targetBounds = targetBounds.union(CGRect(x: point.x, y: point.y, width: 1, height: 1))
+            }
+        }
+
+        zoomToWorldBounds(targetBounds, viewportSize: size, padding: padding, maxTargetZoom: 1.0)
+    }
+
+    func zoomToSelection(viewportSize overrideSize: CGSize? = nil, padding: CGFloat = 80) {
+        let size = effectiveViewportSize(overrideSize)
+
+        if !selectedNodeIDs.isEmpty {
+            let nodes = selectedNodes
+            guard !nodes.isEmpty else { return }
+            zoomToWorldBounds(bounds(for: nodes), viewportSize: size, padding: padding, maxTargetZoom: min(maximumZoom, 1.5))
+            return
+        }
+
+        if let selectedEdge {
+            let endpointNodes = board.nodes.filter {
+                $0.id == selectedEdge.sourceNodeID || $0.id == selectedEdge.targetNodeID
+            }
+            guard !endpointNodes.isEmpty else { return }
+            var targetBounds = bounds(for: endpointNodes)
+            if let route = routeCache.route(for: selectedEdge.id, in: board) {
+                for point in route.points {
+                    targetBounds = targetBounds.union(CGRect(x: point.x, y: point.y, width: 1, height: 1))
+                }
+            }
+            zoomToWorldBounds(targetBounds, viewportSize: size, padding: padding, maxTargetZoom: min(maximumZoom, 1.5))
+            return
+        }
+
+        zoomToFit(viewportSize: size, padding: padding)
+    }
+
+    private func effectiveViewportSize(_ overrideSize: CGSize?) -> CGSize {
+        let candidate = overrideSize ?? viewportSize
+        return CGSize(width: max(candidate.width, 200), height: max(candidate.height, 200))
+    }
+
+    private func zoomToWorldBounds(_ targetBounds: CGRect, viewportSize size: CGSize, padding: CGFloat, maxTargetZoom: CGFloat) {
+        guard !targetBounds.isNull, !targetBounds.isEmpty else {
+            resetViewport()
+            return
+        }
+
+        let availableWidth = max(size.width - padding * 2, 120)
+        let availableHeight = max(size.height - padding * 2, 120)
+        let fitZoom = min(availableWidth / max(targetBounds.width, 1), availableHeight / max(targetBounds.height, 1))
+        let targetZoom = min(max(fitZoom, minimumZoom), min(maximumZoom, maxTargetZoom))
+
+        viewportOffset = CGSize(
+            width: size.width / 2 - targetBounds.midX * targetZoom,
+            height: size.height / 2 - targetBounds.midY * targetZoom
+        )
+        zoom = targetZoom
+    }
+
     func alignSelectedNodes(_ alignment: NodeAlignment) {
         guard selectedNodeIDs.count >= 2 else { return }
-        let selectedIndexes = board.nodes.indices.filter { selectedNodeIDs.contains(board.nodes[$0].id) }
-        guard !selectedIndexes.isEmpty else { return }
+        let selectedIndexes = board.nodes.indices.filter { selectedNodeIDs.contains(board.nodes[$0].id) && !board.nodes[$0].isLocked }
+        guard selectedIndexes.count >= 2 else { return }
         registerUndoSnapshot()
 
         switch alignment {
@@ -962,30 +1690,46 @@ final class BoardStore: ObservableObject {
 
     func distributeSelectedNodes(_ axis: DistributionAxis) {
         guard selectedNodeIDs.count >= 3 else { return }
-        let selectedIndexes = board.nodes.indices.filter { selectedNodeIDs.contains(board.nodes[$0].id) }
-        guard !selectedIndexes.isEmpty else { return }
+        let selectedIndexes = board.nodes.indices.filter { selectedNodeIDs.contains(board.nodes[$0].id) && !board.nodes[$0].isLocked }
+        guard selectedIndexes.count >= 3 else { return }
         registerUndoSnapshot()
 
         switch axis {
         case .horizontal:
-            let sortedIndexes = selectedIndexes.sorted { board.nodes[$0].x < board.nodes[$1].x }
+            let sortedIndexes = selectedIndexes.sorted {
+                if board.nodes[$0].x == board.nodes[$1].x {
+                    return $0 < $1
+                }
+                return board.nodes[$0].x < board.nodes[$1].x
+            }
             guard let firstIndex = sortedIndexes.first, let lastIndex = sortedIndexes.last else { return }
-            let firstX = board.nodes[firstIndex].x
-            let lastX = board.nodes[lastIndex].x
-            let step = (lastX - firstX) / Double(sortedIndexes.count - 1)
+            let interiorIndexes = sortedIndexes.dropFirst().dropLast()
+            let availableSpan = board.nodes[lastIndex].x - (board.nodes[firstIndex].x + board.nodes[firstIndex].width)
+            let interiorWidth = interiorIndexes.reduce(0.0) { $0 + board.nodes[$1].width }
+            let gap = (availableSpan - interiorWidth) / Double(sortedIndexes.count - 1)
 
-            for (offset, index) in sortedIndexes.enumerated() {
-                board.nodes[index].x = firstX + Double(offset) * step
+            var cursor = board.nodes[firstIndex].x + board.nodes[firstIndex].width + gap
+            for index in interiorIndexes {
+                board.nodes[index].x = cursor
+                cursor += board.nodes[index].width + gap
             }
         case .vertical:
-            let sortedIndexes = selectedIndexes.sorted { board.nodes[$0].y < board.nodes[$1].y }
+            let sortedIndexes = selectedIndexes.sorted {
+                if board.nodes[$0].y == board.nodes[$1].y {
+                    return $0 < $1
+                }
+                return board.nodes[$0].y < board.nodes[$1].y
+            }
             guard let firstIndex = sortedIndexes.first, let lastIndex = sortedIndexes.last else { return }
-            let firstY = board.nodes[firstIndex].y
-            let lastY = board.nodes[lastIndex].y
-            let step = (lastY - firstY) / Double(sortedIndexes.count - 1)
+            let interiorIndexes = sortedIndexes.dropFirst().dropLast()
+            let availableSpan = board.nodes[lastIndex].y - (board.nodes[firstIndex].y + board.nodes[firstIndex].height)
+            let interiorHeight = interiorIndexes.reduce(0.0) { $0 + board.nodes[$1].height }
+            let gap = (availableSpan - interiorHeight) / Double(sortedIndexes.count - 1)
 
-            for (offset, index) in sortedIndexes.enumerated() {
-                board.nodes[index].y = firstY + Double(offset) * step
+            var cursor = board.nodes[firstIndex].y + board.nodes[firstIndex].height + gap
+            for index in interiorIndexes {
+                board.nodes[index].y = cursor
+                cursor += board.nodes[index].height + gap
             }
         }
 
@@ -996,7 +1740,10 @@ final class BoardStore: ObservableObject {
         guard confirmDiscardingUnsavedChangesIfNeeded() else { return }
 
         board = .blank
+        pages = [BoardPage(from: board, pageName: "Page 1")]
+        activePageIndex = 0
         savedBoardSnapshot = board
+        savedPagesSnapshot = pages
         fileURL = nil
         refreshDirtyState()
         clearHistory()
@@ -1041,18 +1788,86 @@ final class BoardStore: ObservableObject {
         export(format: .pdf)
     }
 
-    func exportPNG(to url: URL) throws {
+    func exportSVG() {
+        export(format: .svg)
+    }
+
+    func exportPNG(to url: URL, options: BoardExportOptions = BoardExportOptions()) throws {
         let targetURL = normalizedExportURL(url, for: .png)
+        let exportBoard = boardForExport(selectionOnly: options.selectionOnly)
         try withSecurityScopedAccess(to: targetURL) {
-            try BoardExportRenderer(board: board).writePNG(to: targetURL)
+            try BoardExportRenderer(board: exportBoard, options: options).writePNG(to: targetURL)
         }
     }
 
-    func exportPDF(to url: URL) throws {
+    func exportPDF(to url: URL, options: BoardExportOptions = BoardExportOptions()) throws {
         let targetURL = normalizedExportURL(url, for: .pdf)
+        let exportBoard = boardForExport(selectionOnly: options.selectionOnly)
         try withSecurityScopedAccess(to: targetURL) {
-            try BoardExportRenderer(board: board).writePDF(to: targetURL)
+            try BoardExportRenderer(board: exportBoard, options: options).writePDF(to: targetURL)
         }
+    }
+
+    func exportSVG(to url: URL, options: BoardExportOptions = BoardExportOptions()) throws {
+        let targetURL = normalizedExportURL(url, for: .svg)
+        let exportBoard = boardForExport(selectionOnly: options.selectionOnly)
+        try withSecurityScopedAccess(to: targetURL) {
+            try BoardExportRenderer(board: exportBoard, options: options).writeSVG(to: targetURL)
+        }
+    }
+
+    func copyAsPNG(
+        selectionOnly: Bool = false,
+        options: BoardExportOptions = BoardExportOptions(backgroundMode: .transparent),
+        to pasteboard: NSPasteboard = .general
+    ) {
+        let exportBoard = boardForExport(selectionOnly: selectionOnly)
+        guard !exportBoard.nodes.isEmpty else { return }
+
+        do {
+            let pngData = try BoardExportRenderer(board: exportBoard, options: options).pngData()
+            pasteboard.clearContents()
+            pasteboard.setData(pngData, forType: .png)
+            if let image = NSImage(data: pngData), let tiffData = image.tiffRepresentation {
+                pasteboard.setData(tiffData, forType: .tiff)
+            }
+        } catch {
+            presentFileError(error)
+        }
+    }
+
+    func copyAsSVG(
+        selectionOnly: Bool = false,
+        options: BoardExportOptions = BoardExportOptions(backgroundMode: .transparent),
+        to pasteboard: NSPasteboard = .general
+    ) {
+        let exportBoard = boardForExport(selectionOnly: selectionOnly)
+        guard !exportBoard.nodes.isEmpty else { return }
+
+        let svgString = BoardExportRenderer(board: exportBoard, options: options).svgString()
+        guard let svgData = svgString.data(using: .utf8) else { return }
+
+        pasteboard.clearContents()
+        pasteboard.setData(svgData, forType: NSPasteboard.PasteboardType(UTType.svg.identifier))
+        pasteboard.setString(svgString, forType: .string)
+    }
+
+    func boardForExport(selectionOnly: Bool) -> Board {
+        guard selectionOnly, !selectedNodeIDs.isEmpty else { return board }
+
+        let filteredNodes = board.nodes.filter { selectedNodeIDs.contains($0.id) }
+        let filteredEdges = board.edges.filter {
+            selectedNodeIDs.contains($0.sourceNodeID) && selectedNodeIDs.contains($0.targetNodeID)
+        }
+        let filteredGroups = board.groups.filter { $0.nodeIDs.isSubset(of: selectedNodeIDs) }
+        return Board(
+            id: board.id,
+            name: board.name,
+            nodes: filteredNodes,
+            edges: filteredEdges,
+            groups: filteredGroups,
+            backgroundStyle: board.backgroundStyle
+        )
     }
 
     func openBoard() {
@@ -1087,12 +1902,18 @@ final class BoardStore: ObservableObject {
 
     func save(to url: URL, updatingBoardNameFromURL: Bool = false) throws {
         let targetURL = normalizedDocumentURL(url)
+        syncActivePage()
         var boardToSave = board
         if updatingBoardNameFromURL {
             boardToSave.name = boardName(from: targetURL)
         }
 
-        let document = BoardDocument(board: boardToSave)
+        let pagesToSave = pages
+        let document = BoardDocument(
+            board: boardToSave,
+            pages: pagesToSave,
+            activePageIndex: activePageIndex
+        )
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
 
@@ -1103,6 +1924,7 @@ final class BoardStore: ObservableObject {
 
         board = boardToSave
         savedBoardSnapshot = boardToSave
+        savedPagesSnapshot = pagesToSave
         fileURL = targetURL
         endInspectorTextEditing()
         refreshDirtyState()
@@ -1121,8 +1943,21 @@ final class BoardStore: ObservableObject {
             )
         }
 
-        board = document.board
-        savedBoardSnapshot = document.board
+        let loadedPages: [BoardPage]
+        let loadedIndex: Int
+        if let documentPages = document.pages, !documentPages.isEmpty {
+            loadedPages = documentPages
+            loadedIndex = min(max(document.activePageIndex ?? 0, 0), documentPages.count - 1)
+        } else {
+            loadedPages = [BoardPage(from: document.board, pageName: "Page 1")]
+            loadedIndex = 0
+        }
+
+        pages = loadedPages
+        activePageIndex = loadedIndex
+        board = loadedPages[loadedIndex].asBoard(documentName: document.board.name)
+        savedBoardSnapshot = board
+        savedPagesSnapshot = loadedPages
         fileURL = url
         refreshDirtyState()
         lastFileError = nil
@@ -1158,8 +1993,11 @@ final class BoardStore: ObservableObject {
     }
 
     private func historySnapshot() -> BoardHistoryState {
-        BoardHistoryState(
+        syncActivePage()
+        return BoardHistoryState(
             board: board,
+            pages: pages,
+            activePageIndex: activePageIndex,
             selectedNodeID: selectedNodeID,
             selectedNodeIDs: selectedNodeIDs,
             selectedEdgeID: selectedEdgeID,
@@ -1170,6 +2008,8 @@ final class BoardStore: ObservableObject {
     }
 
     private func restore(_ state: BoardHistoryState) {
+        pages = state.pages
+        activePageIndex = min(max(state.activePageIndex, 0), max(state.pages.count - 1, 0))
         board = state.board
         selectedNodeID = state.selectedNodeID
         selectedNodeIDs = state.selectedNodeIDs
@@ -1223,14 +2063,30 @@ final class BoardStore: ObservableObject {
         panel.nameFieldStringValue = "\(exportFileBaseName).\(format.fileExtension)"
         panel.title = "Export \(format.title)"
 
+        var initialOptions = lastExportOptions
+        if selectedNodeIDs.isEmpty {
+            initialOptions.selectionOnly = false
+        }
+        let accessory = ExportOptionsAccessoryController(
+            format: format,
+            hasSelection: !selectedNodeIDs.isEmpty,
+            initialOptions: initialOptions
+        )
+        panel.accessoryView = accessory.view
+
         guard panel.runModal() == .OK, let url = panel.url else { return }
+
+        let chosenOptions = accessory.options
+        lastExportOptions = chosenOptions
 
         do {
             switch format {
             case .png:
-                try exportPNG(to: url)
+                try exportPNG(to: url, options: chosenOptions)
             case .pdf:
-                try exportPDF(to: url)
+                try exportPDF(to: url, options: chosenOptions)
+            case .svg:
+                try exportSVG(to: url, options: chosenOptions)
             }
             lastFileError = nil
         } catch {
@@ -1253,7 +2109,8 @@ final class BoardStore: ObservableObject {
     }
 
     private func refreshDirtyState() {
-        isDirty = board != savedBoardSnapshot
+        syncActivePage()
+        isDirty = board != savedBoardSnapshot || pages != savedPagesSnapshot
     }
 
     private func resetInteractionState() {
@@ -1345,7 +2202,8 @@ final class BoardStore: ObservableObject {
                 targetNodeID: targetID,
                 label: edge.label,
                 showsLabel: edge.showsLabel,
-                hasArrow: edge.hasArrow,
+                startArrow: edge.startArrow,
+                endArrow: edge.endArrow,
                 style: edge.style,
                 kind: edge.kind,
                 manualRoute: translatedManualRoute(edge.manualRoute, by: offset)
@@ -1355,7 +2213,7 @@ final class BoardStore: ObservableObject {
         let pastedGroups = payload.groups.compactMap { group -> DiagramGroup? in
             let mappedIDs = Set(group.nodeIDs.compactMap { idMap[$0] })
             guard mappedIDs.count == group.nodeIDs.count, mappedIDs.count >= 2 else { return nil }
-            return DiagramGroup(name: group.name, nodeIDs: mappedIDs)
+            return DiagramGroup(name: group.name, nodeIDs: mappedIDs, tint: group.tint, showsFrame: group.showsFrame)
         }
 
         board.nodes.append(contentsOf: pastedNodes)
@@ -1412,7 +2270,8 @@ final class BoardStore: ObservableObject {
                 targetNodeID: targetID,
                 label: edge.label,
                 showsLabel: edge.showsLabel,
-                hasArrow: edge.hasArrow,
+                startArrow: edge.startArrow,
+                endArrow: edge.endArrow,
                 style: edge.style,
                 kind: edge.kind,
                 manualRoute: translatedManualRoute(edge.manualRoute, by: CGSize(width: offset, height: offset))
@@ -1532,6 +2391,8 @@ private struct InfraCanvasClipboardPayload: Codable {
 
 private struct BoardHistoryState: Equatable {
     var board: Board
+    var pages: [BoardPage]
+    var activePageIndex: Int
     var selectedNodeID: DiagramNode.ID?
     var selectedNodeIDs: Set<DiagramNode.ID>
     var selectedEdgeID: DiagramEdge.ID?
@@ -1542,495 +2403,6 @@ private struct BoardHistoryState: Equatable {
 
 private extension NSPasteboard.PasteboardType {
     static let infraCanvasSelection = NSPasteboard.PasteboardType("com.andrewbacon.infracanvas.selection")
-}
-
-enum BoardExportFormat {
-    case png
-    case pdf
-
-    var title: String {
-        switch self {
-        case .png: "PNG"
-        case .pdf: "PDF"
-        }
-    }
-
-    var fileExtension: String {
-        switch self {
-        case .png: "png"
-        case .pdf: "pdf"
-        }
-    }
-
-    var contentType: UTType {
-        switch self {
-        case .png: .png
-        case .pdf: .pdf
-        }
-    }
-}
-
-struct BoardExportRenderer {
-    var board: Board
-    var padding: CGFloat = 72
-    var scale: CGFloat = 2
-
-    var contentBounds: CGRect {
-        guard var bounds = board.nodes.first?.worldRect else {
-            return CGRect(x: 0, y: 0, width: 960, height: 640)
-        }
-
-        for node in board.nodes.dropFirst() {
-            bounds = bounds.union(node.worldRect)
-        }
-
-        for route in board.edges.compactMap(\.manualRoute) {
-            for waypoint in route.waypoints {
-                bounds = bounds.union(CGRect(x: waypoint.x, y: waypoint.y, width: 1, height: 1))
-            }
-        }
-
-        return bounds
-    }
-
-    var exportSize: CGSize {
-        let bounds = contentBounds
-        return CGSize(width: max(bounds.width + padding * 2, 320), height: max(bounds.height + padding * 2, 240))
-    }
-
-    func writePNG(to url: URL) throws {
-        let size = exportSize
-        let pixelsWide = max(Int(ceil(size.width * scale)), 1)
-        let pixelsHigh = max(Int(ceil(size.height * scale)), 1)
-
-        guard let representation = NSBitmapImageRep(
-            bitmapDataPlanes: nil,
-            pixelsWide: pixelsWide,
-            pixelsHigh: pixelsHigh,
-            bitsPerSample: 8,
-            samplesPerPixel: 4,
-            hasAlpha: true,
-            isPlanar: false,
-            colorSpaceName: .deviceRGB,
-            bytesPerRow: 0,
-            bitsPerPixel: 0
-        ) else {
-            throw BoardExportError.couldNotCreateImage
-        }
-
-        representation.size = size
-
-        guard let graphicsContext = NSGraphicsContext(bitmapImageRep: representation) else {
-            throw BoardExportError.couldNotCreateImage
-        }
-
-        NSGraphicsContext.saveGraphicsState()
-        NSGraphicsContext.current = graphicsContext
-        graphicsContext.cgContext.scaleBy(x: scale, y: scale)
-        draw(in: CGRect(origin: .zero, size: size))
-        NSGraphicsContext.restoreGraphicsState()
-
-        guard let data = representation.representation(using: .png, properties: [:]) else {
-            throw BoardExportError.couldNotEncodePNG
-        }
-
-        try data.write(to: url, options: .atomic)
-    }
-
-    func writePDF(to url: URL) throws {
-        let size = exportSize
-        let data = NSMutableData()
-        var mediaBox = CGRect(origin: .zero, size: size)
-
-        guard let consumer = CGDataConsumer(data: data),
-              let context = CGContext(consumer: consumer, mediaBox: &mediaBox, nil) else {
-            throw BoardExportError.couldNotCreatePDF
-        }
-
-        context.beginPDFPage(nil)
-        NSGraphicsContext.saveGraphicsState()
-        NSGraphicsContext.current = NSGraphicsContext(cgContext: context, flipped: false)
-        draw(in: mediaBox)
-        NSGraphicsContext.restoreGraphicsState()
-        context.endPDFPage()
-        context.closePDF()
-
-        try data.write(to: url, options: .atomic)
-    }
-
-    private func draw(in rect: CGRect) {
-        guard let context = NSGraphicsContext.current?.cgContext else { return }
-
-        NSColor.textBackgroundColor.setFill()
-        rect.fill()
-
-        context.saveGState()
-        defer { context.restoreGState() }
-
-        let bounds = contentBounds
-        let offset = CGSize(width: padding - bounds.minX, height: padding - bounds.minY)
-
-        if board.backgroundStyle == .grid {
-            drawGrid(in: rect, offset: offset, contentBounds: bounds, in: context)
-        }
-
-        for node in board.nodes {
-            draw(node, offset: offset)
-        }
-
-        for edge in board.edges {
-            draw(edge, offset: offset, in: context)
-        }
-
-        let endpointIDs = board.connectorEndpointNodeIDs
-        for node in board.nodes where endpointIDs.contains(node.id) {
-            draw(node, offset: offset)
-        }
-    }
-
-    private func draw(_ edge: DiagramEdge, offset: CGSize, in context: CGContext) {
-        guard let connectorPath = connectorPath(for: edge, offset: offset) else { return }
-        let strokeColor = nsColor(for: edge.kind)
-
-        context.saveGState()
-        defer { context.restoreGState() }
-
-        context.setStrokeColor(strokeColor.cgColor)
-        context.setLineWidth(edge.kind.lineWidth)
-        context.setLineCap(.round)
-        context.setLineJoin(.round)
-        let dashPattern = edge.kind.dashPattern()
-        if !dashPattern.isEmpty {
-            context.setLineDash(phase: 0, lengths: dashPattern)
-        }
-        context.move(to: connectorPath.start)
-        for point in connectorPath.points.dropFirst() {
-            context.addLine(to: point)
-        }
-        context.strokePath()
-
-        if edge.hasArrow {
-            drawArrowhead(from: connectorPath.arrowStart, to: connectorPath.end, color: strokeColor, in: context)
-        }
-
-        if edge.showsLabel, !edge.label.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            let labelSize = connectorLabelSize(for: edge.label)
-            let labelCenter = ConnectorRouter.labelCenter(
-                for: connectorPath,
-                labelSize: labelSize,
-                avoiding: connectorLabelObstacleRects(offset: offset),
-                gap: 8
-            )
-            drawLabel(edge.label, centeredAt: labelCenter)
-        }
-    }
-
-    private func draw(_ node: DiagramNode, offset: CGSize) {
-        let rect = exportRect(for: node, offset: offset)
-        let path = NSBezierPath(roundedRect: rect, xRadius: 10, yRadius: 10)
-
-        NSColor.windowBackgroundColor.setFill()
-        path.fill()
-
-        NSColor.separatorColor.withAlphaComponent(0.45).setStroke()
-        path.lineWidth = 1
-        path.stroke()
-
-        let expanded = rect.height > 120
-        let topTextY = rect.maxY - 38
-        let iconRect = expanded
-            ? CGRect(x: rect.minX + 14, y: topTextY - 18, width: 40, height: 40)
-            : CGRect(x: rect.minX + 14, y: rect.midY - 20, width: 40, height: 40)
-        drawSymbol(node.symbolName, tint: nsColor(for: node.tint), in: iconRect, pointSize: 24)
-
-        let textX = rect.minX + 66
-        let textWidth = max(rect.width - 82, 10)
-        let titleRect = expanded
-            ? CGRect(x: textX, y: topTextY, width: textWidth, height: 22)
-            : CGRect(x: textX, y: rect.midY + 2, width: textWidth, height: 22)
-        let subtitleRect = expanded
-            ? CGRect(x: textX, y: topTextY - 24, width: textWidth, height: 18)
-            : CGRect(x: textX, y: rect.midY - 22, width: textWidth, height: 18)
-
-        drawText(
-            node.title,
-            in: titleRect,
-            font: .systemFont(ofSize: 14, weight: .semibold),
-            color: .labelColor
-        )
-        drawText(
-            node.subtitle,
-            in: subtitleRect,
-            font: .systemFont(ofSize: 11, weight: .regular),
-            color: .secondaryLabelColor
-        )
-
-        let trimmedNotes = node.notes.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard expanded, !trimmedNotes.isEmpty else { return }
-
-        let notesRect = CGRect(
-            x: rect.minX + 14,
-            y: rect.minY + 16,
-            width: max(rect.width - 28, 10),
-            height: max(subtitleRect.minY - rect.minY - 24, 0)
-        )
-        guard notesRect.height >= 28 else { return }
-
-        drawMultilineText(
-            trimmedNotes,
-            in: notesRect,
-            font: .systemFont(ofSize: 11, weight: .regular),
-            color: .secondaryLabelColor
-        )
-    }
-
-    private func drawGrid(in rect: CGRect, offset: CGSize, contentBounds: CGRect, in context: CGContext) {
-        let spacing = CGFloat(32)
-        let firstWorldX = floor((contentBounds.minX - padding) / spacing) * spacing
-        let lastWorldX = contentBounds.maxX + padding
-        let firstWorldY = floor((contentBounds.minY - padding) / spacing) * spacing
-        let lastWorldY = contentBounds.maxY + padding
-
-        context.saveGState()
-        defer { context.restoreGState() }
-
-        context.setStrokeColor(NSColor.separatorColor.withAlphaComponent(0.30).cgColor)
-        context.setLineWidth(1)
-
-        var worldX = firstWorldX
-        while worldX <= lastWorldX {
-            let x = worldX + offset.width
-            if x >= rect.minX, x <= rect.maxX {
-                context.move(to: CGPoint(x: x, y: rect.minY))
-                context.addLine(to: CGPoint(x: x, y: rect.maxY))
-            }
-            worldX += spacing
-        }
-
-        var worldY = firstWorldY
-        while worldY <= lastWorldY {
-            let y = worldY + offset.height
-            if y >= rect.minY, y <= rect.maxY {
-                context.move(to: CGPoint(x: rect.minX, y: y))
-                context.addLine(to: CGPoint(x: rect.maxX, y: y))
-            }
-            worldY += spacing
-        }
-
-        context.strokePath()
-    }
-
-    private func drawArrowhead(from start: CGPoint, to end: CGPoint, color: NSColor, in context: CGContext) {
-        let angle = atan2(end.y - start.y, end.x - start.x)
-        let length: CGFloat = 10
-        let spread = CGFloat.pi / 7
-        let first = CGPoint(x: end.x - length * cos(angle - spread), y: end.y - length * sin(angle - spread))
-        let second = CGPoint(x: end.x - length * cos(angle + spread), y: end.y - length * sin(angle + spread))
-
-        context.setFillColor(color.cgColor)
-        context.beginPath()
-        context.move(to: end)
-        context.addLine(to: first)
-        context.addLine(to: second)
-        context.closePath()
-        context.fillPath()
-    }
-
-    private func connectorLabelSize(for text: String) -> CGSize {
-        let font = NSFont.systemFont(ofSize: 11, weight: .medium)
-        let paragraphStyle = NSMutableParagraphStyle()
-        paragraphStyle.alignment = .center
-        paragraphStyle.lineBreakMode = .byTruncatingTail
-        let attributes: [NSAttributedString.Key: Any] = [
-            .font: font,
-            .foregroundColor: NSColor.secondaryLabelColor,
-            .paragraphStyle: paragraphStyle
-        ]
-
-        let textSize = (text as NSString).boundingRect(
-            with: CGSize(width: 150, height: 24),
-            options: [.usesLineFragmentOrigin],
-            attributes: attributes
-        ).size
-        return CGSize(width: textSize.width + 16, height: textSize.height + 8)
-    }
-
-    private func drawLabel(_ text: String, centeredAt midpoint: CGPoint) {
-        let font = NSFont.systemFont(ofSize: 11, weight: .medium)
-        let paragraphStyle = NSMutableParagraphStyle()
-        paragraphStyle.alignment = .center
-        paragraphStyle.lineBreakMode = .byTruncatingTail
-        let attributes: [NSAttributedString.Key: Any] = [
-            .font: font,
-            .foregroundColor: NSColor.secondaryLabelColor,
-            .paragraphStyle: paragraphStyle
-        ]
-
-        let textSize = (text as NSString).boundingRect(
-            with: CGSize(width: 150, height: 24),
-            options: [.usesLineFragmentOrigin],
-            attributes: attributes
-        ).size
-        let labelRect = CGRect(
-            x: midpoint.x - (textSize.width + 16) / 2,
-            y: midpoint.y - (textSize.height + 8) / 2,
-            width: textSize.width + 16,
-            height: textSize.height + 8
-        )
-
-        let path = NSBezierPath(roundedRect: labelRect, xRadius: 7, yRadius: 7)
-        NSColor.textBackgroundColor.withAlphaComponent(0.94).setFill()
-        path.fill()
-        NSColor.separatorColor.withAlphaComponent(0.45).setStroke()
-        path.lineWidth = 1
-        path.stroke()
-
-        text.draw(in: labelRect.insetBy(dx: 8, dy: 4), withAttributes: attributes)
-    }
-
-    private func drawSymbol(_ name: String, tint: NSColor, in rect: CGRect, pointSize: CGFloat) {
-        guard let image = SymbolCatalog.image(named: name) else {
-            drawText("?", in: rect, font: .systemFont(ofSize: pointSize, weight: .bold), color: tint)
-            return
-        }
-
-        let configuration = NSImage.SymbolConfiguration(pointSize: pointSize, weight: .semibold)
-        let configuredImage = image.withSymbolConfiguration(configuration) ?? image
-
-        guard let context = NSGraphicsContext.current?.cgContext,
-              let cgImage = configuredImage.cgImage(forProposedRect: nil, context: nil, hints: nil) else {
-            tint.set()
-            configuredImage.draw(in: rect, from: .zero, operation: .sourceOver, fraction: 1)
-            return
-        }
-
-        context.saveGState()
-        context.clip(to: rect, mask: cgImage)
-        context.setFillColor(tint.cgColor)
-        context.fill(rect)
-        context.restoreGState()
-    }
-
-    private func drawText(_ text: String, in rect: CGRect, font: NSFont, color: NSColor) {
-        let paragraphStyle = NSMutableParagraphStyle()
-        paragraphStyle.lineBreakMode = .byTruncatingTail
-        let attributes: [NSAttributedString.Key: Any] = [
-            .font: font,
-            .foregroundColor: color,
-            .paragraphStyle: paragraphStyle
-        ]
-        text.draw(in: rect, withAttributes: attributes)
-    }
-
-    private func drawMultilineText(_ text: String, in rect: CGRect, font: NSFont, color: NSColor) {
-        let paragraphStyle = NSMutableParagraphStyle()
-        paragraphStyle.lineBreakMode = .byWordWrapping
-        let attributes: [NSAttributedString.Key: Any] = [
-            .font: font,
-            .foregroundColor: color,
-            .paragraphStyle: paragraphStyle
-        ]
-
-        NSGraphicsContext.saveGraphicsState()
-        NSBezierPath(rect: rect).addClip()
-        text.draw(in: rect, withAttributes: attributes)
-        NSGraphicsContext.restoreGraphicsState()
-    }
-
-    private func connectorPath(for edge: DiagramEdge, offset: CGSize) -> ConnectorRoute? {
-        guard let source = board.nodes.first(where: { $0.id == edge.sourceNodeID }),
-              let target = board.nodes.first(where: { $0.id == edge.targetNodeID }) else {
-            return nil
-        }
-
-        let sourceRect = exportRect(for: source, offset: offset)
-        let targetRect = exportRect(for: target, offset: offset)
-        let obstacleRects = connectorRouteObstacleRects(offset: offset, excluding: [source.id, target.id])
-
-        return ConnectorRouter.route(
-            style: edge.style,
-            sourceRect: sourceRect,
-            targetRect: targetRect,
-            obstacleRects: obstacleRects,
-            manualRoute: edge.manualRoute.map { translatedManualRoute($0, by: offset) }
-        )
-    }
-
-    private func translatedManualRoute(_ route: ManualConnectorRoute, by offset: CGSize) -> ManualConnectorRoute {
-        ManualConnectorRoute(
-            sourceSide: route.sourceSide,
-            targetSide: route.targetSide,
-            waypoints: route.waypoints.map { point in
-                DiagramPoint(CGPoint(x: point.x + offset.width, y: point.y + offset.height))
-            }
-        )
-    }
-
-    private func exportRect(for node: DiagramNode, offset: CGSize) -> CGRect {
-        CGRect(
-            x: node.x + Double(offset.width),
-            y: node.y + Double(offset.height),
-            width: node.width,
-            height: node.height
-        )
-    }
-
-    private func connectorRouteObstacleRects(offset: CGSize, excluding nodeIDs: Set<DiagramNode.ID>) -> [CGRect] {
-        board.nodes.compactMap { node in
-            nodeIDs.contains(node.id) ? nil : exportRect(for: node, offset: offset)
-        }
-    }
-
-    private func connectorLabelObstacleRects(offset: CGSize) -> [CGRect] {
-        board.nodes.map { exportRect(for: $0, offset: offset) }
-    }
-
-    private func nsColor(for tint: NodeTint) -> NSColor {
-        switch tint {
-        case .blue: .systemBlue
-        case .green: .systemGreen
-        case .orange: .systemOrange
-        case .purple: .systemPurple
-        case .red: .systemRed
-        case .gray: .systemGray
-        }
-    }
-
-    private func nsColor(for kind: ConnectorKind) -> NSColor {
-        switch kind {
-        case .generic:
-            NSColor.secondaryLabelColor.withAlphaComponent(0.68)
-        case .ethernet:
-            NSColor.systemBlue.withAlphaComponent(0.82)
-        case .wifi:
-            NSColor.systemTeal.withAlphaComponent(0.82)
-        case .fiber:
-            NSColor.systemPink.withAlphaComponent(0.84)
-        case .vpn:
-            NSColor.systemPurple.withAlphaComponent(0.82)
-        case .power:
-            NSColor.systemGreen.withAlphaComponent(0.84)
-        case .dependency:
-            NSColor.secondaryLabelColor.withAlphaComponent(0.48)
-        }
-    }
-}
-
-enum BoardExportError: LocalizedError {
-    case couldNotCreateImage
-    case couldNotEncodePNG
-    case couldNotCreatePDF
-
-    var errorDescription: String? {
-        switch self {
-        case .couldNotCreateImage:
-            "InfraCanvas could not create the export image."
-        case .couldNotEncodePNG:
-            "InfraCanvas could not encode the PNG export."
-        case .couldNotCreatePDF:
-            "InfraCanvas could not create the PDF export."
-        }
-    }
 }
 
 private extension DiagramNode {

@@ -16,13 +16,13 @@ To install it:
 
 ## Features
 
-- Searchable component catalog with templates for planning, people, devices, networks, identity, cloud, services, data, processes, and security.
-- Infinite canvas with panning, zooming, snap-to-grid, and a minimap navigator.
-- Straight and obstacle-aware elbow connectors with labels, arrows, typed link styles, and manual bend points.
-- Multi-selection, marquee selection, grouping, alignment, distribution, and layer ordering.
-- Editable component titles, subtitles, symbols, colors, sizes, and multiline notes.
-- Save and open `.infracanvas` board files.
-- Export boards as PNG or PDF.
+- Searchable component catalog with 220+ templates plus a board Outline sidebar with lock/hide controls and Shape Data metadata fields.
+- Rich visual primitives: cards, rectangles, pills, decision diamonds, database cylinders, callouts, borderless text labels, and persistent VPC/subnet containers & framed groups.
+- Multi-page `.infracanvas` documents, starter template gallery, and Find on Canvas (`Command-F`).
+- Straight, curved Bezier, and obstacle-aware rounded-elbow connectors with line jumps, custom start/end arrowheads, wrapped labels, typed link styles, and manual bend points.
+- Infinite canvas with drag-and-drop from catalog, double-click inline editing, 8 resize handles, hover connection ports, smart alignment guides, hierarchical auto-layout, and an interactive minimap navigator.
+- Save and open `.infracanvas` board files; import and export Mermaid flowcharts.
+- Export boards or selections as PNG, PDF, or SVG (with Light, Dark, Solid, Grid, or Transparent background options), or copy directly as PNG, SVG, or Mermaid.
 - Undo and redo for editing, layout, connectors, grouping, and deletion.
 - Grid or solid canvas backgrounds.
 
@@ -41,18 +41,28 @@ To add a connector bend, right-click an elbow connector and choose **Add Bend He
 | Shortcut | Action |
 | --- | --- |
 | `Command-N` | New board |
+| `Shift-Command-T` | New from template |
 | `Command-O` | Open a board |
+| `Command-F` | Find on canvas |
 | `Command-S` | Save |
 | `Shift-Command-S` | Save As |
 | `Command-E` | Export as PNG |
 | `Shift-Command-E` | Export as PDF |
+| `Option-Command-E` | Export as SVG |
 | `Command-C` / `Command-X` / `Command-V` | Copy / cut / paste |
+| `Shift-Command-C` | Copy board or selection as PNG |
+| `Command-A` | Select all components |
 | `Command-D` | Duplicate selection |
 | `Command-Z` / `Shift-Command-Z` | Undo / redo |
 | `Command-L` | Connect two selected components |
 | `Shift-Command-N` | Add a component |
 | `Command-+` / `Command--` | Zoom in / out |
 | `Command-0` | Reset the view |
+| `Command-1` | Zoom to fit all components |
+| `Command-2` | Zoom to selection |
+| `Escape` | Cancel connection / return to Select / clear selection |
+| `V` / `H` / `C` | Switch to Select / Pan / Connect tool |
+| `Space` (hold) | Temporarily pan the canvas |
 | `Arrow Keys` | Nudge selection |
 | `Shift-Arrow Keys` | Nudge by one grid step |
 | `Command-G` / `Shift-Command-G` | Group / ungroup selection |
@@ -60,11 +70,14 @@ To add a connector bend, right-click an elbow connector and choose **Add Bend He
 
 ## Canvas Tips
 
-- Drag empty canvas space to pan.
+- Drag components directly from the catalog onto the canvas, or click to place them.
+- Double-click a component title, subtitle, or connector label to edit it inline.
+- Hover over a component and drag from any outer connection port to wire directly to another component.
+- Drag empty canvas space to marquee-select components (hold `Shift` to add to the current selection).
+- Pan using two-finger trackpad scroll, holding `Space` while dragging, middle-mouse dragging, the Pan tool (`H`), or clicking/dragging the minimap.
 - Use the scroll wheel to zoom. On a trackpad, hold `Option` while scrolling to zoom instead of pan.
-- Hold `Shift` while dragging empty space to marquee-select components.
-- Hold `Shift` while resizing to preserve proportions.
-- Hold `Option` while dragging or resizing to bypass snap-to-grid for that gesture.
+- Resize from any of the 8 corner or edge handles; hold `Shift` on a corner handle to preserve proportions.
+- Hold `Option` while dragging or resizing to bypass snap-to-grid and smart alignment guides for that gesture.
 - Use the toolbar or Canvas menu to switch between grid and solid backgrounds.
 - Select a connector to edit its label, arrow, visibility, type, and routing style.
 - Right-click components, connectors, groups, or empty canvas space for additional actions.

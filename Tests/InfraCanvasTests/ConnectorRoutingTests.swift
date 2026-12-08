@@ -214,4 +214,43 @@ final class ConnectorRoutingTests: XCTestCase {
 
         return bounds.insetBy(dx: -0.5, dy: -0.5).intersects(rect)
     }
+
+    func testCurvedRouteProducesCubicCurveAndSeparatesParallelOffsets() {
+        let source = CGRect(x: 0, y: 0, width: 140, height: 80)
+        let target = CGRect(x: 320, y: 0, width: 140, height: 80)
+
+        let forward = ConnectorRouter.route(
+            style: .curved,
+            sourceRect: source,
+            targetRect: target,
+            obstacleRects: [],
+            parallelOffset: -18
+        )
+        let reverse = ConnectorRouter.route(
+            style: .curved,
+            sourceRect: target,
+            targetRect: source,
+            obstacleRects: [],
+            parallelOffset: 18
+        )
+
+        XCTAssertNotNil(forward.cubicCurve)
+        XCTAssertNotNil(reverse.cubicCurve)
+        XCTAssertGreaterThan(forward.points.count, 10)
+        XCTAssertNotEqual(forward.midpoint.y, reverse.midpoint.y)
+    }
+
+    func testConnectorCrossingDetectorFindsInteriorPerpendicularCrossings() {
+        let horizontal = ConnectorSegment(start: CGPoint(x: 0, y: 100), end: CGPoint(x: 300, y: 100))
+        let crossingVertical = ConnectorSegment(start: CGPoint(x: 150, y: 0), end: CGPoint(x: 150, y: 200))
+        let nearEndpointVertical = ConnectorSegment(start: CGPoint(x: 6, y: 0), end: CGPoint(x: 6, y: 200))
+        let nonCrossingVertical = ConnectorSegment(start: CGPoint(x: 200, y: 0), end: CGPoint(x: 200, y: 80))
+
+        let crossings = ConnectorCrossingDetector.horizontalCrossingXs(
+            for: horizontal,
+            against: [crossingVertical, nearEndpointVertical, nonCrossingVertical]
+        )
+
+        XCTAssertEqual(crossings, [150])
+    }
 }

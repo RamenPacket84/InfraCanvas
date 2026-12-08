@@ -52,20 +52,39 @@ private struct BoardCommands: Commands {
                     boardStore.newBoard()
                 }
                 .keyboardShortcut("n", modifiers: [.command])
+
+                Button("New from Template...") {
+                    boardStore.isShowingTemplateGallery = true
+                }
+                .keyboardShortcut("t", modifiers: [.command, .shift])
+
+                Button("New Page") {
+                    boardStore.addPage()
+                }
             }
 
             CommandGroup(replacing: .undoRedo) {
                 Button("Undo") {
-                    boardStore.undo()
+                    if let textView = activeNonInspectorTextView(for: boardStore),
+                       textView.undoManager?.canUndo == true {
+                        textView.undoManager?.undo()
+                    } else {
+                        boardStore.undo()
+                    }
                 }
                 .keyboardShortcut("z", modifiers: [.command])
-                .disabled(!boardStore.canUndo)
+                .disabled(!boardStore.canUndo && !boardStore.isTextInputFocused)
 
                 Button("Redo") {
-                    boardStore.redo()
+                    if let textView = activeNonInspectorTextView(for: boardStore),
+                       textView.undoManager?.canRedo == true {
+                        textView.undoManager?.redo()
+                    } else {
+                        boardStore.redo()
+                    }
                 }
                 .keyboardShortcut("z", modifiers: [.command, .shift])
-                .disabled(!boardStore.canRedo)
+                .disabled(!boardStore.canRedo && !boardStore.isTextInputFocused)
             }
 
             CommandGroup(after: .newItem) {
@@ -97,32 +116,92 @@ private struct BoardCommands: Commands {
                     boardStore.exportPDF()
                 }
                 .keyboardShortcut("e", modifiers: [.command, .shift])
+
+                Button("Export as SVG...") {
+                    boardStore.exportSVG()
+                }
+                .keyboardShortcut("e", modifiers: [.command, .option])
+
+                Button("Export as Mermaid...") {
+                    boardStore.exportMermaid()
+                }
+
+                Divider()
+
+                Button("Import from Mermaid...") {
+                    boardStore.isShowingMermaidImport = true
+                }
             }
 
             CommandGroup(replacing: .pasteboard) {
                 Button("Cut") {
-                    boardStore.cutSelection()
+                    if ActiveTextResponder.isEditingText {
+                        NSApp.sendAction(#selector(NSText.cut(_:)), to: nil, from: nil)
+                    } else {
+                        boardStore.cutSelection()
+                    }
                 }
                 .keyboardShortcut("x", modifiers: [.command])
-                .disabled(!boardStore.canCopySelection)
+                .disabled(!boardStore.isTextInputFocused && !boardStore.canCopySelection)
 
                 Button("Copy") {
-                    boardStore.copySelection()
+                    if ActiveTextResponder.isEditingText {
+                        NSApp.sendAction(#selector(NSText.copy(_:)), to: nil, from: nil)
+                    } else {
+                        boardStore.copySelection()
+                    }
                 }
                 .keyboardShortcut("c", modifiers: [.command])
-                .disabled(!boardStore.canCopySelection)
+                .disabled(!boardStore.isTextInputFocused && !boardStore.canCopySelection)
+
+                Button("Copy as PNG") {
+                    boardStore.copyAsPNG(selectionOnly: !boardStore.selectedNodeIDs.isEmpty)
+                }
+                .keyboardShortcut("c", modifiers: [.command, .shift])
+                .disabled(boardStore.board.nodes.isEmpty)
+
+                Button("Copy as SVG") {
+                    boardStore.copyAsSVG(selectionOnly: !boardStore.selectedNodeIDs.isEmpty)
+                }
+                .disabled(boardStore.board.nodes.isEmpty)
+
+                Button("Copy as Mermaid") {
+                    boardStore.copyAsMermaid()
+                }
+                .disabled(boardStore.board.nodes.isEmpty)
 
                 Button("Paste") {
-                    boardStore.pasteSelection()
+                    if ActiveTextResponder.isEditingText {
+                        NSApp.sendAction(#selector(NSText.paste(_:)), to: nil, from: nil)
+                    } else {
+                        boardStore.pasteSelection()
+                    }
                 }
                 .keyboardShortcut("v", modifiers: [.command])
-                .disabled(!boardStore.canPasteSelection)
+                .disabled(!boardStore.isTextInputFocused && !boardStore.canPasteSelection)
 
                 Button("Duplicate") {
                     boardStore.duplicateSelection()
                 }
                 .keyboardShortcut("d", modifiers: [.command])
                 .disabled(!boardStore.canCopySelection)
+
+                Divider()
+
+                Button("Select All") {
+                    if ActiveTextResponder.isEditingText {
+                        NSApp.sendAction(#selector(NSText.selectAll(_:)), to: nil, from: nil)
+                    } else {
+                        boardStore.selectAllNodes()
+                    }
+                }
+                .keyboardShortcut("a", modifiers: [.command])
+                .disabled(!boardStore.isTextInputFocused && !boardStore.canSelectAllNodes)
+
+                Button("Find on Canvas...") {
+                    boardStore.isFindBarPresented.toggle()
+                }
+                .keyboardShortcut("f", modifiers: [.command])
             }
 
             CommandMenu("Canvas") {
@@ -164,6 +243,18 @@ private struct BoardCommands: Commands {
                 }
                 .keyboardShortcut("0", modifiers: [.command])
 
+                Button("Zoom to Fit") {
+                    boardStore.zoomToFit()
+                }
+                .keyboardShortcut("1", modifiers: [.command])
+                .disabled(boardStore.board.nodes.isEmpty)
+
+                Button("Zoom to Selection") {
+                    boardStore.zoomToSelection()
+                }
+                .keyboardShortcut("2", modifiers: [.command])
+                .disabled(!boardStore.canZoomToSelection)
+
                 Button(boardStore.snapToGrid ? "Disable Snap to Grid" : "Enable Snap to Grid") {
                     boardStore.snapToGrid.toggle()
                 }
@@ -172,6 +263,11 @@ private struct BoardCommands: Commands {
                 Button(boardStore.board.backgroundStyle == .grid ? "Use Solid Background" : "Use Grid Background") {
                     boardStore.toggleBackgroundStyle()
                 }
+
+                Button("Show All Hidden Components") {
+                    boardStore.showAllHiddenNodes()
+                }
+                .disabled(!boardStore.board.nodes.contains(where: \.isHidden))
             }
 
             CommandMenu("Arrange") {
@@ -221,6 +317,18 @@ private struct BoardCommands: Commands {
 
                 Divider()
 
+                Button("Auto-Layout (Left to Right)") {
+                    boardStore.autoLayout(direction: .leftToRight)
+                }
+                .disabled(boardStore.board.nodes.isEmpty)
+
+                Button("Auto-Layout (Top to Bottom)") {
+                    boardStore.autoLayout(direction: .topToBottom)
+                }
+                .disabled(boardStore.board.nodes.isEmpty)
+
+                Divider()
+
                 Button("Group Selection") {
                     boardStore.groupSelectedNodes()
                 }
@@ -260,6 +368,23 @@ private struct BoardCommands: Commands {
                 .disabled(!boardStore.canReorderSelection)
             }
         }
+    }
+
+    @MainActor
+    private func activeNonInspectorTextView(for boardStore: BoardStore) -> NSTextView? {
+        guard !boardStore.isInspectorTextEditingActive else { return nil }
+        return ActiveTextResponder.activeTextView
+    }
+}
+
+@MainActor
+private enum ActiveTextResponder {
+    static var activeTextView: NSTextView? {
+        NSApp.keyWindow?.firstResponder as? NSTextView
+    }
+
+    static var isEditingText: Bool {
+        NSApp.keyWindow?.firstResponder is NSText
     }
 }
 

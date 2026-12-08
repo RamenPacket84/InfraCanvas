@@ -19,6 +19,15 @@
 		11A00000000000000000000A /* SymbolCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11B00000000000000000000C /* SymbolCatalog.swift */; };
 		11A00000000000000000000B /* WindowCloseGuard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11B00000000000000000000E /* WindowCloseGuard.swift */; };
 		11A00000000000000000000C /* ConnectorRouting.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11B00000000000000000000F /* ConnectorRouting.swift */; };
+		11A00000000000000000000D /* BoardRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11B000000000000000000010 /* BoardRenderer.swift */; };
+		11A00000000000000000000E /* BoardExportRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11B000000000000000000011 /* BoardExportRenderer.swift */; };
+		11A00000000000000000000F /* SmartAlignment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11B000000000000000000012 /* SmartAlignment.swift */; };
+		11A000000000000000000010 /* SymbolPickerPopover.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11B000000000000000000013 /* SymbolPickerPopover.swift */; };
+		11A000000000000000000011 /* AutoLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11B000000000000000000014 /* AutoLayout.swift */; };
+		11A000000000000000000012 /* MermaidCodec.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11B000000000000000000015 /* MermaidCodec.swift */; };
+		11A000000000000000000013 /* BoardTemplates.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11B000000000000000000016 /* BoardTemplates.swift */; };
+		11A000000000000000000014 /* TemplateGallerySheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11B000000000000000000017 /* TemplateGallerySheet.swift */; };
+		11A000000000000000000015 /* PageTabBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11B000000000000000000018 /* PageTabBarView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -37,6 +46,15 @@
 		11B00000000000000000000D /* InfraCanvas.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = InfraCanvas.entitlements; sourceTree = "<group>"; };
 		11B00000000000000000000E /* WindowCloseGuard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowCloseGuard.swift; sourceTree = "<group>"; };
 		11B00000000000000000000F /* ConnectorRouting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectorRouting.swift; sourceTree = "<group>"; };
+		11B000000000000000000010 /* BoardRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardRenderer.swift; sourceTree = "<group>"; };
+		11B000000000000000000011 /* BoardExportRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardExportRenderer.swift; sourceTree = "<group>"; };
+		11B000000000000000000012 /* SmartAlignment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SmartAlignment.swift; sourceTree = "<group>"; };
+		11B000000000000000000013 /* SymbolPickerPopover.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SymbolPickerPopover.swift; sourceTree = "<group>"; };
+		11B000000000000000000014 /* AutoLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutoLayout.swift; sourceTree = "<group>"; };
+		11B000000000000000000015 /* MermaidCodec.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MermaidCodec.swift; sourceTree = "<group>"; };
+		11B000000000000000000016 /* BoardTemplates.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardTemplates.swift; sourceTree = "<group>"; };
+		11B000000000000000000017 /* TemplateGallerySheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TemplateGallerySheet.swift; sourceTree = "<group>"; };
+		11B000000000000000000018 /* PageTabBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PageTabBarView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -53,6 +71,7 @@
 			isa = PBXGroup;
 			children = (
 				11C000000000000000000003 /* Models */,
+				11C000000000000000000008 /* Rendering */,
 				11C000000000000000000004 /* Stores */,
 				11C000000000000000000005 /* Views */,
 				11C000000000000000000007 /* Resources */,
@@ -67,6 +86,10 @@
 				11B000000000000000000002 /* DiagramModels.swift */,
 				11B00000000000000000000C /* SymbolCatalog.swift */,
 				11B00000000000000000000F /* ConnectorRouting.swift */,
+				11B000000000000000000012 /* SmartAlignment.swift */,
+				11B000000000000000000014 /* AutoLayout.swift */,
+				11B000000000000000000015 /* MermaidCodec.swift */,
+				11B000000000000000000016 /* BoardTemplates.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -88,6 +111,9 @@
 				11B000000000000000000007 /* InspectorView.swift */,
 				11B000000000000000000008 /* CanvasWorkspaceView.swift */,
 				11B00000000000000000000E /* WindowCloseGuard.swift */,
+				11B000000000000000000013 /* SymbolPickerPopover.swift */,
+				11B000000000000000000017 /* TemplateGallerySheet.swift */,
+				11B000000000000000000018 /* PageTabBarView.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -107,6 +133,15 @@
 				11B00000000000000000000D /* InfraCanvas.entitlements */,
 			);
 			path = Resources;
+			sourceTree = "<group>";
+		};
+		11C000000000000000000008 /* Rendering */ = {
+			isa = PBXGroup;
+			children = (
+				11B000000000000000000010 /* BoardRenderer.swift */,
+				11B000000000000000000011 /* BoardExportRenderer.swift */,
+			);
+			path = Rendering;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -188,6 +223,15 @@
 				11A00000000000000000000A /* SymbolCatalog.swift in Sources */,
 				11A00000000000000000000B /* WindowCloseGuard.swift in Sources */,
 				11A00000000000000000000C /* ConnectorRouting.swift in Sources */,
+				11A00000000000000000000D /* BoardRenderer.swift in Sources */,
+				11A00000000000000000000E /* BoardExportRenderer.swift in Sources */,
+				11A00000000000000000000F /* SmartAlignment.swift in Sources */,
+				11A000000000000000000010 /* SymbolPickerPopover.swift in Sources */,
+				11A000000000000000000011 /* AutoLayout.swift in Sources */,
+				11A000000000000000000012 /* MermaidCodec.swift in Sources */,
+				11A000000000000000000013 /* BoardTemplates.swift in Sources */,
+				11A000000000000000000014 /* TemplateGallerySheet.swift in Sources */,
+				11A000000000000000000015 /* PageTabBarView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -318,7 +362,7 @@
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 6;
 				DEVELOPMENT_TEAM = ZTVWS9B36C;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = NO;
@@ -328,7 +372,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 0.2.2;
+				MARKETING_VERSION = 0.3.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.andrewbacon.InfraCanvas;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;
@@ -346,7 +390,7 @@
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 6;
 				DEVELOPMENT_TEAM = ZTVWS9B36C;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = NO;
@@ -356,7 +400,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 0.2.2;
+				MARKETING_VERSION = 0.3.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.andrewbacon.InfraCanvas;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;

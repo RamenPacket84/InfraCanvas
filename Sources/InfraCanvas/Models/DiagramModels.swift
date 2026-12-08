@@ -8,6 +8,7 @@ struct Board: Identifiable, Equatable, Codable {
     var edges: [DiagramEdge]
     var groups: [DiagramGroup] = []
     var backgroundStyle: BoardBackgroundStyle = .grid
+    var lineJumpsEnabled: Bool = true
 
     init(
         id: UUID = UUID(),
@@ -15,7 +16,8 @@ struct Board: Identifiable, Equatable, Codable {
         nodes: [DiagramNode],
         edges: [DiagramEdge],
         groups: [DiagramGroup] = [],
-        backgroundStyle: BoardBackgroundStyle = .grid
+        backgroundStyle: BoardBackgroundStyle = .grid,
+        lineJumpsEnabled: Bool = true
     ) {
         self.id = id
         self.name = name
@@ -23,6 +25,7 @@ struct Board: Identifiable, Equatable, Codable {
         self.edges = edges
         self.groups = groups
         self.backgroundStyle = backgroundStyle
+        self.lineJumpsEnabled = lineJumpsEnabled
     }
 
     enum CodingKeys: String, CodingKey {
@@ -32,6 +35,7 @@ struct Board: Identifiable, Equatable, Codable {
         case edges
         case groups
         case backgroundStyle
+        case lineJumpsEnabled
     }
 
     init(from decoder: Decoder) throws {
@@ -42,6 +46,7 @@ struct Board: Identifiable, Equatable, Codable {
         edges = try container.decode([DiagramEdge].self, forKey: .edges)
         groups = try container.decodeIfPresent([DiagramGroup].self, forKey: .groups) ?? []
         backgroundStyle = try container.decodeIfPresent(BoardBackgroundStyle.self, forKey: .backgroundStyle) ?? .grid
+        lineJumpsEnabled = try container.decodeIfPresent(Bool.self, forKey: .lineJumpsEnabled) ?? true
     }
 
     var connectorEndpointNodeIDs: Set<DiagramNode.ID> {
@@ -70,6 +75,147 @@ enum BoardBackgroundStyle: String, CaseIterable, Identifiable, Codable {
     }
 }
 
+enum NodeShape: String, CaseIterable, Identifiable, Codable, Sendable {
+    case roundedCard
+    case rectangle
+    case pill
+    case diamond
+    case cylinder
+    case container
+    case callout
+    case text
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .roundedCard: "Card"
+        case .rectangle: "Rectangle"
+        case .pill: "Pill"
+        case .diamond: "Decision"
+        case .cylinder: "Database"
+        case .container: "Zone"
+        case .callout: "Callout"
+        case .text: "Text"
+        }
+    }
+
+    var symbolName: String {
+        switch self {
+        case .roundedCard: "rectangle.roundedtop"
+        case .rectangle: "rectangle"
+        case .pill: "capsule"
+        case .diamond: "diamond"
+        case .cylinder: "cylinder"
+        case .container: "rectangle.dashed"
+        case .callout: "note.text"
+        case .text: "textformat"
+        }
+    }
+
+    var isBackgroundContainer: Bool {
+        self == .container
+    }
+}
+
+enum NodeFillStyle: String, CaseIterable, Identifiable, Codable, Sendable {
+    case standard
+    case accentBar
+    case tinted
+    case solid
+    case none
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .standard: "Standard"
+        case .accentBar: "Accent Bar"
+        case .tinted: "Tinted"
+        case .solid: "Solid"
+        case .none: "None"
+        }
+    }
+}
+
+enum NodeBorderStyle: String, CaseIterable, Identifiable, Codable, Sendable {
+    case solid
+    case dashed
+    case none
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .solid: "Solid"
+        case .dashed: "Dashed"
+        case .none: "None"
+        }
+    }
+}
+
+struct NodeMetadataField: Identifiable, Equatable, Codable, Sendable {
+    var id = UUID()
+    var key: String
+    var value: String
+
+    init(id: UUID = UUID(), key: String, value: String) {
+        self.id = id
+        self.key = key
+        self.value = value
+    }
+}
+
+struct BoardPage: Identifiable, Equatable, Codable {
+    var id = UUID()
+    var name: String
+    var nodes: [DiagramNode]
+    var edges: [DiagramEdge]
+    var groups: [DiagramGroup] = []
+    var backgroundStyle: BoardBackgroundStyle = .grid
+    var lineJumpsEnabled: Bool = true
+
+    init(
+        id: UUID = UUID(),
+        name: String,
+        nodes: [DiagramNode] = [],
+        edges: [DiagramEdge] = [],
+        groups: [DiagramGroup] = [],
+        backgroundStyle: BoardBackgroundStyle = .grid,
+        lineJumpsEnabled: Bool = true
+    ) {
+        self.id = id
+        self.name = name
+        self.nodes = nodes
+        self.edges = edges
+        self.groups = groups
+        self.backgroundStyle = backgroundStyle
+        self.lineJumpsEnabled = lineJumpsEnabled
+    }
+
+    init(from board: Board, pageName: String? = nil) {
+        id = board.id
+        name = pageName ?? "Page 1"
+        nodes = board.nodes
+        edges = board.edges
+        groups = board.groups
+        backgroundStyle = board.backgroundStyle
+        lineJumpsEnabled = board.lineJumpsEnabled
+    }
+
+    func asBoard(documentName: String) -> Board {
+        Board(
+            id: id,
+            name: documentName,
+            nodes: nodes,
+            edges: edges,
+            groups: groups,
+            backgroundStyle: backgroundStyle,
+            lineJumpsEnabled: lineJumpsEnabled
+        )
+    }
+}
+
 struct DiagramNode: Identifiable, Equatable, Codable {
     var id = UUID()
     var title: String
@@ -82,6 +228,13 @@ struct DiagramNode: Identifiable, Equatable, Codable {
     var height: Double
     var tint: NodeTint
     var category: ComponentCategory
+    var shape: NodeShape = .roundedCard
+    var fillStyle: NodeFillStyle = .standard
+    var borderStyle: NodeBorderStyle = .solid
+    var hasShadow: Bool = false
+    var isLocked: Bool = false
+    var isHidden: Bool = false
+    var metadata: [NodeMetadataField] = []
 
     init(
         id: UUID = UUID(),
@@ -94,7 +247,14 @@ struct DiagramNode: Identifiable, Equatable, Codable {
         width: Double,
         height: Double,
         tint: NodeTint,
-        category: ComponentCategory
+        category: ComponentCategory,
+        shape: NodeShape = .roundedCard,
+        fillStyle: NodeFillStyle = .standard,
+        borderStyle: NodeBorderStyle = .solid,
+        hasShadow: Bool = false,
+        isLocked: Bool = false,
+        isHidden: Bool = false,
+        metadata: [NodeMetadataField] = []
     ) {
         self.id = id
         self.title = title
@@ -107,6 +267,13 @@ struct DiagramNode: Identifiable, Equatable, Codable {
         self.height = height
         self.tint = tint
         self.category = category
+        self.shape = shape
+        self.fillStyle = fillStyle
+        self.borderStyle = borderStyle
+        self.hasShadow = hasShadow
+        self.isLocked = isLocked
+        self.isHidden = isHidden
+        self.metadata = metadata
     }
 
     enum CodingKeys: String, CodingKey {
@@ -121,6 +288,13 @@ struct DiagramNode: Identifiable, Equatable, Codable {
         case height
         case tint
         case category
+        case shape
+        case fillStyle
+        case borderStyle
+        case hasShadow
+        case isLocked
+        case isHidden
+        case metadata
     }
 
     init(from decoder: Decoder) throws {
@@ -136,6 +310,13 @@ struct DiagramNode: Identifiable, Equatable, Codable {
         height = try container.decode(Double.self, forKey: .height)
         tint = try container.decode(NodeTint.self, forKey: .tint)
         category = try container.decode(ComponentCategory.self, forKey: .category)
+        shape = try container.decodeIfPresent(NodeShape.self, forKey: .shape) ?? .roundedCard
+        fillStyle = try container.decodeIfPresent(NodeFillStyle.self, forKey: .fillStyle) ?? .standard
+        borderStyle = try container.decodeIfPresent(NodeBorderStyle.self, forKey: .borderStyle) ?? .solid
+        hasShadow = try container.decodeIfPresent(Bool.self, forKey: .hasShadow) ?? false
+        isLocked = try container.decodeIfPresent(Bool.self, forKey: .isLocked) ?? false
+        isHidden = try container.decodeIfPresent(Bool.self, forKey: .isHidden) ?? false
+        metadata = try container.decodeIfPresent([NodeMetadataField].self, forKey: .metadata) ?? []
     }
 
     var position: CGPoint {
@@ -151,16 +332,42 @@ struct DiagramNode: Identifiable, Equatable, Codable {
     }
 }
 
+enum ConnectorArrowStyle: String, CaseIterable, Identifiable, Codable, Sendable {
+    case none
+    case filled
+    case open
+    case diamond
+    case circle
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .none: "None"
+        case .filled: "Filled Arrow"
+        case .open: "Open Arrow"
+        case .diamond: "Diamond"
+        case .circle: "Dot"
+        }
+    }
+}
+
 struct DiagramEdge: Identifiable, Equatable, Codable {
     var id = UUID()
     var sourceNodeID: DiagramNode.ID
     var targetNodeID: DiagramNode.ID
     var label: String
     var showsLabel = true
-    var hasArrow = true
+    var startArrow: ConnectorArrowStyle = .none
+    var endArrow: ConnectorArrowStyle = .filled
     var style: ConnectorStyle = .straight
     var kind: ConnectorKind = .generic
     var manualRoute: ManualConnectorRoute?
+
+    var hasArrow: Bool {
+        get { endArrow != .none }
+        set { endArrow = newValue ? .filled : .none }
+    }
 
     init(
         id: UUID = UUID(),
@@ -169,6 +376,8 @@ struct DiagramEdge: Identifiable, Equatable, Codable {
         label: String,
         showsLabel: Bool = true,
         hasArrow: Bool = true,
+        startArrow: ConnectorArrowStyle = .none,
+        endArrow: ConnectorArrowStyle? = nil,
         style: ConnectorStyle = .straight,
         kind: ConnectorKind = .generic,
         manualRoute: ManualConnectorRoute? = nil
@@ -178,7 +387,8 @@ struct DiagramEdge: Identifiable, Equatable, Codable {
         self.targetNodeID = targetNodeID
         self.label = label
         self.showsLabel = showsLabel
-        self.hasArrow = hasArrow
+        self.startArrow = startArrow
+        self.endArrow = endArrow ?? (hasArrow ? .filled : .none)
         self.style = style
         self.kind = kind
         self.manualRoute = manualRoute
@@ -191,6 +401,8 @@ struct DiagramEdge: Identifiable, Equatable, Codable {
         case label
         case showsLabel
         case hasArrow
+        case startArrow
+        case endArrow
         case style
         case kind
         case manualRoute
@@ -203,10 +415,27 @@ struct DiagramEdge: Identifiable, Equatable, Codable {
         targetNodeID = try container.decode(DiagramNode.ID.self, forKey: .targetNodeID)
         label = try container.decode(String.self, forKey: .label)
         showsLabel = try container.decodeIfPresent(Bool.self, forKey: .showsLabel) ?? true
-        hasArrow = try container.decodeIfPresent(Bool.self, forKey: .hasArrow) ?? true
+        let decodedHasArrow = try container.decodeIfPresent(Bool.self, forKey: .hasArrow) ?? true
+        startArrow = try container.decodeIfPresent(ConnectorArrowStyle.self, forKey: .startArrow) ?? .none
+        endArrow = try container.decodeIfPresent(ConnectorArrowStyle.self, forKey: .endArrow) ?? (decodedHasArrow ? .filled : .none)
         style = try container.decodeIfPresent(ConnectorStyle.self, forKey: .style) ?? .straight
         kind = try container.decodeIfPresent(ConnectorKind.self, forKey: .kind) ?? .generic
         manualRoute = try container.decodeIfPresent(ManualConnectorRoute.self, forKey: .manualRoute)
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(id, forKey: .id)
+        try container.encode(sourceNodeID, forKey: .sourceNodeID)
+        try container.encode(targetNodeID, forKey: .targetNodeID)
+        try container.encode(label, forKey: .label)
+        try container.encode(showsLabel, forKey: .showsLabel)
+        try container.encode(hasArrow, forKey: .hasArrow)
+        try container.encode(startArrow, forKey: .startArrow)
+        try container.encode(endArrow, forKey: .endArrow)
+        try container.encode(style, forKey: .style)
+        try container.encode(kind, forKey: .kind)
+        try container.encodeIfPresent(manualRoute, forKey: .manualRoute)
     }
 }
 
@@ -224,11 +453,24 @@ struct DiagramPoint: Equatable, Codable {
     }
 }
 
-enum ConnectorAnchorSide: String, CaseIterable, Codable {
+enum ConnectorAnchorSide: String, CaseIterable, Codable, Sendable {
     case left
     case right
     case top
     case bottom
+
+    func anchorPoint(in rect: CGRect) -> CGPoint {
+        switch self {
+        case .left:
+            CGPoint(x: rect.minX, y: rect.midY)
+        case .right:
+            CGPoint(x: rect.maxX, y: rect.midY)
+        case .top:
+            CGPoint(x: rect.midX, y: rect.maxY)
+        case .bottom:
+            CGPoint(x: rect.midX, y: rect.minY)
+        }
+    }
 }
 
 struct ManualConnectorRoute: Equatable, Codable {
@@ -237,9 +479,10 @@ struct ManualConnectorRoute: Equatable, Codable {
     var waypoints: [DiagramPoint]
 }
 
-enum ConnectorStyle: String, CaseIterable, Identifiable, Codable {
+enum ConnectorStyle: String, CaseIterable, Identifiable, Codable, Sendable {
     case straight
     case orthogonal
+    case curved
 
     var id: String { rawValue }
 
@@ -247,6 +490,7 @@ enum ConnectorStyle: String, CaseIterable, Identifiable, Codable {
         switch self {
         case .straight: "Straight"
         case .orthogonal: "Elbow"
+        case .curved: "Curved"
         }
     }
 
@@ -254,6 +498,7 @@ enum ConnectorStyle: String, CaseIterable, Identifiable, Codable {
         switch self {
         case .straight: "line.diagonal"
         case .orthogonal: "arrow.triangle.branch"
+        case .curved: "scribble"
         }
     }
 }
@@ -322,6 +567,39 @@ struct DiagramGroup: Identifiable, Equatable, Codable {
     var id = UUID()
     var name: String
     var nodeIDs: Set<DiagramNode.ID>
+    var tint: NodeTint = .blue
+    var showsFrame: Bool = true
+
+    init(
+        id: UUID = UUID(),
+        name: String,
+        nodeIDs: Set<DiagramNode.ID>,
+        tint: NodeTint = .blue,
+        showsFrame: Bool = true
+    ) {
+        self.id = id
+        self.name = name
+        self.nodeIDs = nodeIDs
+        self.tint = tint
+        self.showsFrame = showsFrame
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case id
+        case name
+        case nodeIDs
+        case tint
+        case showsFrame
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
+        name = try container.decode(String.self, forKey: .name)
+        nodeIDs = try container.decode(Set<DiagramNode.ID>.self, forKey: .nodeIDs)
+        tint = try container.decodeIfPresent(NodeTint.self, forKey: .tint) ?? .blue
+        showsFrame = try container.decodeIfPresent(Bool.self, forKey: .showsFrame) ?? true
+    }
 }
 
 enum CanvasTool: String, CaseIterable, Identifiable {
@@ -392,9 +670,40 @@ struct ComponentTemplate: Identifiable, Equatable {
     var symbolName: String
     var tint: NodeTint
     var category: ComponentCategory
+    var shape: NodeShape = .roundedCard
+    var fillStyle: NodeFillStyle = .accentBar
+    var borderStyle: NodeBorderStyle = .solid
+    var defaultWidth: Double = 180
+    var defaultHeight: Double = 92
 
     var searchText: String {
         "\(title) \(subtitle) \(symbolName) \(category.rawValue)".lowercased()
+    }
+
+    static let dragPayloadPrefix = "infracanvas-template:"
+
+    private struct DragPayload: Codable {
+        var title: String
+        var category: ComponentCategory
+    }
+
+    var dragString: String {
+        let payload = DragPayload(title: title, category: category)
+        guard let data = try? JSONEncoder().encode(payload),
+              let json = String(data: data, encoding: .utf8) else {
+            return ""
+        }
+        return Self.dragPayloadPrefix + json
+    }
+
+    static func fromDragString(_ string: String) -> ComponentTemplate? {
+        guard string.hasPrefix(dragPayloadPrefix) else { return nil }
+        let json = String(string.dropFirst(dragPayloadPrefix.count))
+        guard let data = json.data(using: .utf8),
+              let payload = try? JSONDecoder().decode(DragPayload.self, from: data) else {
+            return nil
+        }
+        return library.first { $0.title == payload.title && $0.category == payload.category }
     }
 
     static let defaultTemplate = ComponentTemplate(
@@ -407,12 +716,14 @@ struct ComponentTemplate: Identifiable, Equatable {
 
     static let library: [ComponentTemplate] = [
         ComponentTemplate(title: "Component", subtitle: "Generic building block", symbolName: "square.stack.3d.up", tint: .blue, category: .general),
-        ComponentTemplate(title: "Note", subtitle: "Context or reminder", symbolName: "note.text", tint: .gray, category: .general),
+        ComponentTemplate(title: "Zone / Container", subtitle: "Visual group, VPC, or swimlane", symbolName: "rectangle.dashed", tint: .blue, category: .general, shape: .container, fillStyle: .tinted, borderStyle: .dashed, defaultWidth: 420, defaultHeight: 260),
+        ComponentTemplate(title: "Text Label", subtitle: "Section title or annotation", symbolName: "textformat", tint: .gray, category: .general, shape: .text, fillStyle: .none, borderStyle: .none, defaultWidth: 200, defaultHeight: 72),
+        ComponentTemplate(title: "Note", subtitle: "Context or reminder", symbolName: "note.text", tint: .orange, category: .general, shape: .callout, fillStyle: .tinted),
         ComponentTemplate(title: "Question", subtitle: "Unknown or open item", symbolName: "questionmark.bubble", tint: .orange, category: .general),
         ComponentTemplate(title: "Dependency", subtitle: "Requirement or prerequisite", symbolName: "link", tint: .orange, category: .general),
         ComponentTemplate(title: "Milestone", subtitle: "Target or checkpoint", symbolName: "flag", tint: .green, category: .general),
         ComponentTemplate(title: "Risk", subtitle: "Concern or blocker", symbolName: "exclamationmark.triangle", tint: .red, category: .general),
-        ComponentTemplate(title: "Boundary", subtitle: "Scope or ownership edge", symbolName: "rectangle.dashed", tint: .gray, category: .general),
+        ComponentTemplate(title: "Boundary", subtitle: "Scope or ownership edge", symbolName: "rectangle.dashed", tint: .gray, category: .general, shape: .container, fillStyle: .tinted, borderStyle: .dashed, defaultWidth: 380, defaultHeight: 240),
         ComponentTemplate(title: "Requirement", subtitle: "Need or expected capability", symbolName: "checklist", tint: .green, category: .general),
         ComponentTemplate(title: "Constraint", subtitle: "Limit, rule, or condition", symbolName: "exclamationmark.lock", tint: .red, category: .general),
         ComponentTemplate(title: "Assumption", subtitle: "Belief to validate", symbolName: "lightbulb", tint: .orange, category: .general),
@@ -482,13 +793,13 @@ struct ComponentTemplate: Identifiable, Equatable {
         ComponentTemplate(title: "Firewall", subtitle: "Network security boundary", symbolName: "shield.lefthalf.filled", tint: .red, category: .network),
         ComponentTemplate(title: "Router", subtitle: "Traffic routing point", symbolName: "arrow.triangle.swap", tint: .green, category: .network),
         ComponentTemplate(title: "Switch", subtitle: "Layer 2 connection point", symbolName: "switch.2", tint: .green, category: .network),
-        ComponentTemplate(title: "Subnet", subtitle: "Address or trust zone", symbolName: "square.grid.3x3", tint: .green, category: .network),
+        ComponentTemplate(title: "Subnet", subtitle: "Address or trust zone", symbolName: "square.grid.3x3", tint: .green, category: .network, shape: .container, fillStyle: .tinted, borderStyle: .dashed, defaultWidth: 380, defaultHeight: 240),
         ComponentTemplate(title: "Load Balancer", subtitle: "Traffic distribution", symbolName: "arrow.triangle.branch", tint: .green, category: .network),
         ComponentTemplate(title: "DNS", subtitle: "Name resolution", symbolName: "textformat.abc", tint: .green, category: .network),
         ComponentTemplate(title: "Proxy", subtitle: "Mediated network path", symbolName: "arrow.left.arrow.right.circle", tint: .green, category: .network),
         ComponentTemplate(title: "CDN", subtitle: "Content delivery edge", symbolName: "globe.americas", tint: .green, category: .network),
         ComponentTemplate(title: "NAT", subtitle: "Address translation", symbolName: "arrow.triangle.2.circlepath", tint: .green, category: .network),
-        ComponentTemplate(title: "VLAN", subtitle: "Logical network boundary", symbolName: "rectangle.3.group", tint: .green, category: .network),
+        ComponentTemplate(title: "VLAN", subtitle: "Logical network boundary", symbolName: "rectangle.3.group", tint: .green, category: .network, shape: .container, fillStyle: .tinted, borderStyle: .dashed, defaultWidth: 380, defaultHeight: 240),
         ComponentTemplate(title: "Packet Flow", subtitle: "Traffic path or rule", symbolName: "arrow.right", tint: .green, category: .network),
         ComponentTemplate(title: "Wireless AP", subtitle: "Access point", symbolName: "antenna.radiowaves.left.and.right", tint: .green, category: .network),
         ComponentTemplate(title: "Cellular", subtitle: "Mobile network path", symbolName: "antenna.radiowaves.left.and.right.circle", tint: .green, category: .network),
@@ -524,14 +835,14 @@ struct ComponentTemplate: Identifiable, Equatable {
 
         ComponentTemplate(title: "Cloud Platform", subtitle: "Hosted environment", symbolName: "cloud", tint: .blue, category: .cloud),
         ComponentTemplate(title: "SaaS", subtitle: "External application service", symbolName: "globe.badge.chevron.backward", tint: .blue, category: .cloud),
-        ComponentTemplate(title: "Tenant", subtitle: "Cloud organization boundary", symbolName: "building.columns", tint: .blue, category: .cloud),
+        ComponentTemplate(title: "Tenant", subtitle: "Cloud organization boundary", symbolName: "building.columns", tint: .blue, category: .cloud, shape: .container, fillStyle: .tinted, borderStyle: .dashed, defaultWidth: 420, defaultHeight: 260),
         ComponentTemplate(title: "Automation", subtitle: "Scripted or scheduled action", symbolName: "gearshape.2", tint: .blue, category: .cloud),
         ComponentTemplate(title: "Function", subtitle: "Event-driven compute", symbolName: "bolt", tint: .blue, category: .cloud),
         ComponentTemplate(title: "Container", subtitle: "Packaged workload", symbolName: "shippingbox", tint: .blue, category: .cloud),
         ComponentTemplate(title: "Integration", subtitle: "System-to-system link", symbolName: "arrow.left.arrow.right", tint: .blue, category: .cloud),
-        ComponentTemplate(title: "Region", subtitle: "Cloud geography", symbolName: "map", tint: .blue, category: .cloud),
+        ComponentTemplate(title: "Region", subtitle: "Cloud geography", symbolName: "map", tint: .blue, category: .cloud, shape: .container, fillStyle: .tinted, borderStyle: .dashed, defaultWidth: 420, defaultHeight: 260),
         ComponentTemplate(title: "Subscription", subtitle: "Billing or resource scope", symbolName: "creditcard", tint: .blue, category: .cloud),
-        ComponentTemplate(title: "Resource Group", subtitle: "Managed resource set", symbolName: "square.stack.3d.up", tint: .blue, category: .cloud),
+        ComponentTemplate(title: "Resource Group", subtitle: "Managed resource set", symbolName: "square.stack.3d.up", tint: .blue, category: .cloud, shape: .container, fillStyle: .tinted, borderStyle: .dashed, defaultWidth: 380, defaultHeight: 240),
         ComponentTemplate(title: "Secret Vault", subtitle: "Cloud secret storage", symbolName: "lock.square.stack", tint: .blue, category: .cloud),
         ComponentTemplate(title: "Scheduler", subtitle: "Time-triggered cloud work", symbolName: "calendar.badge.clock", tint: .blue, category: .cloud),
         ComponentTemplate(title: "Event Bus", subtitle: "Cloud event routing", symbolName: "bolt.horizontal.circle", tint: .blue, category: .cloud),
@@ -539,7 +850,7 @@ struct ComponentTemplate: Identifiable, Equatable {
         ComponentTemplate(title: "Cloud Download", subtitle: "Receive data from cloud", symbolName: "icloud.and.arrow.down", tint: .blue, category: .cloud),
         ComponentTemplate(title: "Cloud Sync", subtitle: "Cloud synchronization", symbolName: "arrow.triangle.2.circlepath", tint: .blue, category: .cloud),
         ComponentTemplate(title: "Cloud Firewall", subtitle: "Cloud boundary control", symbolName: "firewall", tint: .blue, category: .cloud),
-        ComponentTemplate(title: "Cloud Database", subtitle: "Hosted data service", symbolName: "cylinder.split.1x2", tint: .blue, category: .cloud),
+        ComponentTemplate(title: "Cloud Database", subtitle: "Hosted data service", symbolName: "cylinder.split.1x2", tint: .blue, category: .cloud, shape: .cylinder),
         ComponentTemplate(title: "Cloud Storage", subtitle: "Hosted file or object store", symbolName: "externaldrive.badge.icloud", tint: .blue, category: .cloud),
         ComponentTemplate(title: "Cloud Cost", subtitle: "Spend or billing signal", symbolName: "dollarsign.circle", tint: .blue, category: .cloud),
         ComponentTemplate(title: "Cloud Policy", subtitle: "Cloud guardrail or rule", symbolName: "checkmark.shield", tint: .blue, category: .cloud),
@@ -567,7 +878,7 @@ struct ComponentTemplate: Identifiable, Equatable {
         ComponentTemplate(title: "Health Check", subtitle: "Availability probe", symbolName: "heart.text.square", tint: .orange, category: .service),
         ComponentTemplate(title: "Feature Flag", subtitle: "Controlled rollout", symbolName: "flag.2.crossed", tint: .blue, category: .service),
 
-        ComponentTemplate(title: "Database", subtitle: "Structured data store", symbolName: "cylinder.split.1x2", tint: .orange, category: .data),
+        ComponentTemplate(title: "Database", subtitle: "Structured data store", symbolName: "cylinder.split.1x2", tint: .orange, category: .data, shape: .cylinder),
         ComponentTemplate(title: "File Store", subtitle: "Documents or object storage", symbolName: "folder", tint: .orange, category: .data),
         ComponentTemplate(title: "Message Queue", subtitle: "Async work or events", symbolName: "tray.2", tint: .orange, category: .data),
         ComponentTemplate(title: "Object Storage", subtitle: "Blob or bucket storage", symbolName: "externaldrive", tint: .orange, category: .data),
@@ -575,7 +886,7 @@ struct ComponentTemplate: Identifiable, Equatable {
         ComponentTemplate(title: "Log Stream", subtitle: "Events and diagnostics", symbolName: "list.bullet.rectangle", tint: .orange, category: .data),
         ComponentTemplate(title: "Report", subtitle: "Output or dashboard", symbolName: "chart.bar.doc.horizontal", tint: .orange, category: .data),
         ComponentTemplate(title: "Backup", subtitle: "Recovery copy", symbolName: "clock.arrow.circlepath", tint: .orange, category: .data),
-        ComponentTemplate(title: "Data Warehouse", subtitle: "Analytics store", symbolName: "cylinder.split.1x2", tint: .orange, category: .data),
+        ComponentTemplate(title: "Data Warehouse", subtitle: "Analytics store", symbolName: "cylinder.split.1x2", tint: .orange, category: .data, shape: .cylinder),
         ComponentTemplate(title: "Data Lake", subtitle: "Raw or semi-structured data", symbolName: "externaldrive.badge.icloud", tint: .orange, category: .data),
         ComponentTemplate(title: "Schema", subtitle: "Data shape or contract", symbolName: "tablecells", tint: .orange, category: .data),
         ComponentTemplate(title: "ETL", subtitle: "Extract, transform, load", symbolName: "arrow.triangle.pull", tint: .orange, category: .data),
@@ -591,15 +902,15 @@ struct ComponentTemplate: Identifiable, Equatable {
         ComponentTemplate(title: "Retention", subtitle: "Lifecycle or expiry rule", symbolName: "calendar.badge.clock", tint: .orange, category: .data),
 
         ComponentTemplate(title: "Process Step", subtitle: "Action or workflow stage", symbolName: "arrow.triangle.branch", tint: .green, category: .process),
-        ComponentTemplate(title: "Decision", subtitle: "Branch or condition", symbolName: "diamond", tint: .green, category: .process),
+        ComponentTemplate(title: "Decision", subtitle: "Branch or condition", symbolName: "diamond", tint: .green, category: .process, shape: .diamond, fillStyle: .tinted, defaultWidth: 196, defaultHeight: 112),
         ComponentTemplate(title: "Document", subtitle: "Requirement or artifact", symbolName: "doc.text", tint: .green, category: .process),
         ComponentTemplate(title: "Approval", subtitle: "Review or authorization", symbolName: "checkmark.seal", tint: .green, category: .process),
         ComponentTemplate(title: "Handoff", subtitle: "Ownership transfer", symbolName: "arrowshape.turn.up.right", tint: .green, category: .process),
         ComponentTemplate(title: "Schedule", subtitle: "Time-based activity", symbolName: "calendar", tint: .green, category: .process),
         ComponentTemplate(title: "Manual Task", subtitle: "Human action", symbolName: "hand.raised", tint: .green, category: .process),
         ComponentTemplate(title: "Automation Step", subtitle: "Automated workflow stage", symbolName: "play.rectangle", tint: .green, category: .process),
-        ComponentTemplate(title: "Start", subtitle: "Workflow entry point", symbolName: "play.circle", tint: .green, category: .process),
-        ComponentTemplate(title: "End", subtitle: "Workflow completion", symbolName: "stop.circle", tint: .green, category: .process),
+        ComponentTemplate(title: "Start", subtitle: "Workflow entry point", symbolName: "play.circle", tint: .green, category: .process, shape: .pill, fillStyle: .tinted),
+        ComponentTemplate(title: "End", subtitle: "Workflow completion", symbolName: "stop.circle", tint: .green, category: .process, shape: .pill, fillStyle: .tinted),
         ComponentTemplate(title: "Exception", subtitle: "Failure or alternate path", symbolName: "exclamationmark.arrow.triangle.2.circlepath", tint: .red, category: .process),
         ComponentTemplate(title: "Escalation", subtitle: "Raise priority or owner", symbolName: "arrow.up.circle", tint: .orange, category: .process),
         ComponentTemplate(title: "SLA", subtitle: "Service level target", symbolName: "timer", tint: .green, category: .process),
@@ -639,10 +950,24 @@ struct ComponentTemplate: Identifiable, Equatable {
 }
 
 struct BoardDocument: Equatable, Codable {
-    static let currentSchemaVersion = 6
+    static let currentSchemaVersion = 8
 
     var schemaVersion = BoardDocument.currentSchemaVersion
     var board: Board
+    var pages: [BoardPage]?
+    var activePageIndex: Int?
+
+    init(
+        schemaVersion: Int = BoardDocument.currentSchemaVersion,
+        board: Board,
+        pages: [BoardPage]? = nil,
+        activePageIndex: Int? = nil
+    ) {
+        self.schemaVersion = schemaVersion
+        self.board = board
+        self.pages = pages
+        self.activePageIndex = activePageIndex
+    }
 }
 
 enum BoardDocumentError: LocalizedError {

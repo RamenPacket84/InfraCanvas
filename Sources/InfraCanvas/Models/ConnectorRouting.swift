@@ -11,8 +11,34 @@ struct ConnectorRoutingOptions: Equatable {
     var maximumObstacleCount: Int = 10
 }
 
+struct CubicConnectorCurve: Equatable, Sendable {
+    var start: CGPoint
+    var control1: CGPoint
+    var control2: CGPoint
+    var end: CGPoint
+
+    func point(at t: CGFloat) -> CGPoint {
+        let u = 1 - t
+        let tt = t * t
+        let uu = u * u
+        let uuu = uu * u
+        let ttt = tt * t
+
+        let x = uuu * start.x
+            + 3 * uu * t * control1.x
+            + 3 * u * tt * control2.x
+            + ttt * end.x
+        let y = uuu * start.y
+            + 3 * uu * t * control1.y
+            + 3 * u * tt * control2.y
+            + ttt * end.y
+        return CGPoint(x: x, y: y)
+    }
+}
+
 struct ConnectorRoute: Equatable {
     var points: [CGPoint]
+    var cubicCurve: CubicConnectorCurve? = nil
 
     var start: CGPoint {
         points.first ?? .zero
@@ -24,6 +50,10 @@ struct ConnectorRoute: Equatable {
 
     var arrowStart: CGPoint {
         points.dropLast().last ?? start
+    }
+
+    var startArrowFrom: CGPoint {
+        points.dropFirst().first ?? end
     }
 
     var midpoint: CGPoint {
@@ -99,6 +129,7 @@ enum ConnectorRouter {
         targetRect: CGRect,
         obstacleRects: [CGRect],
         manualRoute: ManualConnectorRoute? = nil,
+        parallelOffset: CGFloat = 0,
         options: ConnectorRoutingOptions = ConnectorRoutingOptions()
     ) -> ConnectorRoute {
         if style == .orthogonal, let manualRoute, !manualRoute.waypoints.isEmpty {
@@ -114,7 +145,9 @@ enum ConnectorRouter {
 
         switch style {
         case .straight:
-            return straightRoute(from: sourceRect, to: targetRect)
+            return straightRoute(from: sourceRect, to: targetRect, parallelOffset: parallelOffset)
+        case .curved:
+            return curvedRoute(from: sourceRect, to: targetRect, parallelOffset: parallelOffset)
         case .orthogonal:
             let nearbyObstacles = relevantObstacles(
                 from: obstacles,
@@ -227,12 +260,82 @@ enum ConnectorRouter {
         }?.center ?? pathMidpoint
     }
 
-    private static func straightRoute(from sourceRect: CGRect, to targetRect: CGRect) -> ConnectorRoute {
+    private static func straightRoute(from sourceRect: CGRect, to targetRect: CGRect, parallelOffset: CGFloat = 0) -> ConnectorRoute {
         let sourceCenter = sourceRect.icCenter
         let targetCenter = targetRect.icCenter
-        let start = pointOnRect(sourceRect, from: sourceCenter, toward: targetCenter)
-        let end = pointOnRect(targetRect, from: targetCenter, toward: sourceCenter)
+        var start = pointOnRect(sourceRect, from: sourceCenter, toward: targetCenter)
+        var end = pointOnRect(targetRect, from: targetCenter, toward: sourceCenter)
+
+        if abs(parallelOffset) > 0.01 {
+            let dx = targetCenter.x - sourceCenter.x
+            let dy = targetCenter.y - sourceCenter.y
+            let length = max(hypot(dx, dy), 1)
+            let nx = -dy / length
+            let ny = dx / length
+            start = CGPoint(
+                x: min(max(start.x + nx * parallelOffset, sourceRect.minX + 8), sourceRect.maxX - 8),
+                y: min(max(start.y + ny * parallelOffset, sourceRect.minY + 8), sourceRect.maxY - 8)
+            )
+            end = CGPoint(
+                x: min(max(end.x + nx * parallelOffset, targetRect.minX + 8), targetRect.maxX - 8),
+                y: min(max(end.y + ny * parallelOffset, targetRect.minY + 8), targetRect.maxY - 8)
+            )
+        }
+
         return ConnectorRoute(points: [start, end])
+    }
+
+    private static func curvedRoute(from sourceRect: CGRect, to targetRect: CGRect, parallelOffset: CGFloat = 0) -> ConnectorRoute {
+        let sourceCenter = sourceRect.icCenter
+        let targetCenter = targetRect.icCenter
+        let dx = targetCenter.x - sourceCenter.x
+        let dy = targetCenter.y - sourceCenter.y
+        let distance = hypot(dx, dy)
+        let handleLength = min(max(distance * 0.42, 48), 220)
+
+        let sourceSide: ConnectorSide
+        let targetSide: ConnectorSide
+        if abs(dx) >= abs(dy) {
+            sourceSide = dx >= 0 ? .right : .left
+            targetSide = dx >= 0 ? .left : .right
+        } else {
+            sourceSide = dy >= 0 ? .top : .bottom
+            targetSide = dy >= 0 ? .bottom : .top
+        }
+
+        var start = sourceSide.anchor(in: sourceRect)
+        var end = targetSide.anchor(in: targetRect)
+
+        if abs(parallelOffset) > 0.01 {
+            if sourceSide.axis == .horizontal {
+                let clampHalfS = max(sourceRect.height / 2 - 10, 0)
+                let clampHalfT = max(targetRect.height / 2 - 10, 0)
+                start.y += min(max(parallelOffset, -clampHalfS), clampHalfS)
+                end.y += min(max(parallelOffset, -clampHalfT), clampHalfT)
+            } else {
+                let clampHalfS = max(sourceRect.width / 2 - 10, 0)
+                let clampHalfT = max(targetRect.width / 2 - 10, 0)
+                start.x += min(max(parallelOffset, -clampHalfS), clampHalfS)
+                end.x += min(max(parallelOffset, -clampHalfT), clampHalfT)
+            }
+        }
+
+        let curveBow = parallelOffset * 1.4
+        let control1 = CGPoint(
+            x: start.x + sourceSide.direction.dx * handleLength + (sourceSide.axis == .vertical ? curveBow : 0),
+            y: start.y + sourceSide.direction.dy * handleLength + (sourceSide.axis == .horizontal ? curveBow : 0)
+        )
+        let control2 = CGPoint(
+            x: end.x + targetSide.direction.dx * handleLength + (targetSide.axis == .vertical ? curveBow : 0),
+            y: end.y + targetSide.direction.dy * handleLength + (targetSide.axis == .horizontal ? curveBow : 0)
+        )
+
+        let curve = CubicConnectorCurve(start: start, control1: control1, control2: control2, end: end)
+        let sampleCount = 20
+        let sampledPoints = (0...sampleCount).map { step in
+            curve.point(at: CGFloat(step) / CGFloat(sampleCount))
+        }
+        return ConnectorRoute(points: sampledPoints, cubicCurve: curve)
     }
 
     private static func orthogonalRoute(
@@ -843,6 +946,42 @@ enum ConnectorRouter {
                 result.append(point)
             }
         }
+    }
+}
+
+enum ConnectorCrossingDetector {
+    static func horizontalCrossingXs(
+        for horizontalSegment: ConnectorSegment,
+        against priorVerticalSegments: [ConnectorSegment],
+        endClearance: CGFloat = 12,
+        minimumSeparation: CGFloat = 14
+    ) -> [CGFloat] {
+        guard horizontalSegment.axis == .horizontal else { return [] }
+        let y = horizontalSegment.start.y
+        let minX = min(horizontalSegment.start.x, horizontalSegment.end.x) + endClearance
+        let maxX = max(horizontalSegment.start.x, horizontalSegment.end.x) - endClearance
+        guard minX < maxX else { return [] }
+
+        var rawXs: [CGFloat] = []
+        for vertical in priorVerticalSegments where vertical.axis == .vertical {
+            let x = vertical.start.x
+            guard x >= minX, x <= maxX else { continue }
+            let vMinY = min(vertical.start.y, vertical.end.y) + 4
+            let vMaxY = max(vertical.start.y, vertical.end.y) - 4
+            if y > vMinY && y < vMaxY {
+                rawXs.append(x)
+            }
+        }
+
+        let sorted = rawXs.sorted()
+        var filtered: [CGFloat] = []
+        for x in sorted {
+            if let last = filtered.last, abs(x - last) < minimumSeparation {
+                continue
+            }
+            filtered.append(x)
+        }
+        return filtered
     }
 }
 

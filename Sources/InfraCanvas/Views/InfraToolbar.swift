@@ -58,11 +58,20 @@ struct InfraToolbar: ToolbarContent {
             .accessibilityLabel("Zoom In")
 
             Button {
-                boardStore.resetViewport()
+                boardStore.zoomToFit()
             } label: {
                 Image(systemName: "arrow.up.left.and.down.right.magnifyingglass")
             }
-            .help("Reset View. Return the canvas to 100 percent zoom and the default position.")
+            .help("Zoom to Fit (⌘1). Frame all components in the current window.")
+            .accessibilityLabel("Zoom to Fit")
+            .disabled(boardStore.board.nodes.isEmpty)
+
+            Button {
+                boardStore.resetViewport()
+            } label: {
+                Image(systemName: "1.magnifyingglass")
+            }
+            .help("Reset View (⌘0). Return the canvas to 100 percent zoom and the default position.")
             .accessibilityLabel("Reset View")
 
             Button {

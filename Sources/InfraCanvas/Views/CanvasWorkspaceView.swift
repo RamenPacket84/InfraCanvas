@@ -4,13 +4,136 @@ struct CanvasWorkspaceView: View {
     @EnvironmentObject private var boardStore: BoardStore
 
     var body: some View {
-        CanvasRepresentable(boardStore: boardStore)
-            .background(Color(nsColor: .textBackgroundColor))
+        VStack(spacing: 0) {
+            ZStack {
+                CanvasRepresentable(boardStore: boardStore)
+                    .background(Color(nsColor: .textBackgroundColor))
+
+                if boardStore.board.nodes.isEmpty {
+                    EmptyCanvasPrompt()
+                }
+            }
             .overlay(alignment: .topLeading) {
                 ViewportBadge()
                     .padding(14)
             }
-            .navigationTitle(boardStore.documentTitle)
+            .overlay(alignment: .topTrailing) {
+                if boardStore.isFindBarPresented {
+                    CanvasFindBar()
+                        .padding(14)
+                }
+            }
+
+            PageTabBarView()
+        }
+        .navigationTitle(boardStore.documentTitle)
+    }
+}
+
+private struct EmptyCanvasPrompt: View {
+    @EnvironmentObject private var boardStore: BoardStore
+
+    var body: some View {
+        VStack(spacing: 12) {
+            Text("Empty Canvas")
+                .font(.headline)
+                .foregroundStyle(.secondary)
+            Text("Drag components from the catalog, or jump straight into a starter diagram.")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+            HStack(spacing: 10) {
+                Button {
+                    boardStore.isShowingTemplateGallery = true
+                } label: {
+                    Label("Start from Template", systemImage: "square.grid.2x2")
+                }
+                .buttonStyle(.borderedProminent)
+
+                Button {
+                    boardStore.isShowingMermaidImport = true
+                } label: {
+                    Label("Import Mermaid", systemImage: "chevron.left.forwardslash.chevron.right")
+                }
+                .buttonStyle(.bordered)
+            }
+        }
+        .padding(.horizontal, 24)
+        .padding(.vertical, 18)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+    }
+}
+
+private struct CanvasFindBar: View {
+    @EnvironmentObject private var boardStore: BoardStore
+    @State private var query = ""
+    @State private var currentMatchIndex = 0
+
+    private var matches: [DiagramNode.ID] {
+        boardStore.matchingNodeIDs(for: query)
+    }
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass")
+                .foregroundStyle(.secondary)
+
+            TextField("Find component, note, or data...", text: $query)
+                .textFieldStyle(.plain)
+                .frame(width: 210)
+                .onSubmit {
+                    jumpToMatch(delta: 1)
+                }
+                .onChange(of: query) { _, _ in
+                    currentMatchIndex = 0
+                    if let first = matches.first {
+                        boardStore.focusNode(first)
+                    }
+                }
+
+            if !query.isEmpty {
+                Text(matches.isEmpty ? "0" : "\(min(currentMatchIndex + 1, matches.count))/\(matches.count)")
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.secondary)
+
+                Button {
+                    jumpToMatch(delta: -1)
+                } label: {
+                    Image(systemName: "chevron.up")
+                }
+                .buttonStyle(.borderless)
+                .disabled(matches.isEmpty)
+
+                Button {
+                    jumpToMatch(delta: 1)
+                } label: {
+                    Image(systemName: "chevron.down")
+                }
+                .buttonStyle(.borderless)
+                .disabled(matches.isEmpty)
+            }
+
+            Button {
+                boardStore.isFindBarPresented = false
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.caption.weight(.semibold))
+            }
+            .buttonStyle(.borderless)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 7)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 9))
+        .overlay(
+            RoundedRectangle(cornerRadius: 9)
+                .strokeBorder(Color(nsColor: .separatorColor).opacity(0.45), lineWidth: 1)
+        )
+    }
+
+    private func jumpToMatch(delta: Int) {
+        let list = matches
+        guard !list.isEmpty else { return }
+        currentMatchIndex = (currentMatchIndex + delta + list.count) % list.count
+        boardStore.focusNode(list[currentMatchIndex])
     }
 }
 
@@ -72,7 +195,7 @@ struct CanvasRepresentable: NSViewRepresentable {
     }
 }
 
-final class InfraCanvasNSView: NSView {
+final class InfraCanvasNSView: NSView, NSTextFieldDelegate {
     weak var coordinator: CanvasRepresentable.Coordinator?
     var boardStore: BoardStore {
         didSet {
@@ -86,10 +209,24 @@ final class InfraCanvasNSView: NSView {
     private var contextEdgeID: DiagramEdge.ID?
     private var contextCanvasPoint: CGPoint?
 
+    private var hoveredNodeID: DiagramNode.ID?
+    private var hoveredPort: (nodeID: DiagramNode.ID, side: ConnectorAnchorSide)?
+    private var hoveredResizeHandle: ResizeHandle?
+    private var hoveredWaypoint: (edgeID: DiagramEdge.ID, index: Int)?
+    private var isHoveringMinimap = false
+    private var isSpacePanning = false
+    private var activeAlignmentGuides: [AlignmentGuide] = []
+    private var dropPreview: DropTemplatePreview?
+
+    private var inlineEditorField: NSTextField?
+    private var inlineEditTarget: InlineEditTarget?
+    private var isCancellingInlineEdit = false
+
     init(boardStore: BoardStore) {
         self.boardStore = boardStore
         super.init(frame: .zero)
         wantsLayer = true
+        registerForDraggedTypes([.string])
     }
 
     @available(*, unavailable)
@@ -98,6 +235,19 @@ final class InfraCanvasNSView: NSView {
     }
 
     override var acceptsFirstResponder: Bool { true }
+
+    override func resignFirstResponder() -> Bool {
+        if isSpacePanning {
+            isSpacePanning = false
+            updateCursor()
+        }
+        return super.resignFirstResponder()
+    }
+
+    override func layout() {
+        super.layout()
+        boardStore.viewportSize = bounds.size
+    }
 
     override func updateTrackingAreas() {
         super.updateTrackingAreas()
@@ -108,7 +258,7 @@ final class InfraCanvasNSView: NSView {
 
         let trackingArea = NSTrackingArea(
             rect: bounds,
-            options: [.mouseMoved, .activeInKeyWindow, .inVisibleRect],
+            options: [.mouseMoved, .mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect],
             owner: self
         )
         addTrackingArea(trackingArea)
@@ -124,16 +274,63 @@ final class InfraCanvasNSView: NSView {
         if boardStore.board.backgroundStyle == .grid {
             drawGrid(in: bounds)
         }
-        drawNodes()
-        drawEdges()
-        drawConnectorEndpointNodes()
-        drawManualRouteHandles()
-        drawSelectedGroupBounds()
+
+        if let context = NSGraphicsContext.current?.cgContext {
+            let routes = boardStore.routeCache.routes(for: boardStore.board)
+            let backingScale = window?.backingScaleFactor ?? 2
+            let liveConnection: LiveConnectionPreview?
+            if case .connectPort(let sourceNodeID, let sourceSide, let currentWorldPoint, let targetNodeID, let targetSide) = dragState,
+               let sourceNode = boardStore.board.nodes.first(where: { $0.id == sourceNodeID }) {
+                let startPoint = sourceSide.anchorPoint(in: worldRect(for: sourceNode))
+                let endPoint: CGPoint
+                if let targetNodeID,
+                   let targetSide,
+                   let targetNode = boardStore.board.nodes.first(where: { $0.id == targetNodeID }) {
+                    endPoint = targetSide.anchorPoint(in: worldRect(for: targetNode))
+                } else {
+                    endPoint = currentWorldPoint
+                }
+                liveConnection = LiveConnectionPreview(
+                    startWorldPoint: startPoint,
+                    endWorldPoint: endPoint,
+                    kind: boardStore.activeConnectorKind,
+                    targetNodeID: targetNodeID,
+                    targetSide: targetSide
+                )
+            } else {
+                liveConnection = nil
+            }
+
+            let overlay = BoardRenderOverlayState(
+                selectedNodeIDs: boardStore.selectedNodeIDs,
+                primarySelectedNodeID: boardStore.selectedNode?.id,
+                selectedEdgeID: boardStore.selectedEdgeID,
+                selectedGroupID: boardStore.selectedGroupID,
+                connectionSourceNodeID: boardStore.connectionSourceNodeID,
+                hoveredNodeID: hoveredNodeID,
+                hoveredPort: hoveredPort,
+                hoveredResizeHandle: hoveredResizeHandle,
+                liveConnection: liveConnection,
+                alignmentGuides: activeAlignmentGuides,
+                dropPreview: dropPreview,
+                isInteractiveCanvas: true,
+                viewportZoom: boardStore.zoom,
+                symbolRenderScale: max(boardStore.zoom, 1) * backingScale
+            )
+
+            context.saveGState()
+            context.translateBy(x: boardStore.viewportOffset.width, y: boardStore.viewportOffset.height)
+            context.scaleBy(x: boardStore.zoom, y: boardStore.zoom)
+            BoardRenderer.drawBoard(boardStore.board, routes: routes, overlay: overlay, in: context)
+            context.restoreGState()
+        }
+
         drawMarqueeSelection()
         drawMinimap()
     }
 
     override func menu(for event: NSEvent) -> NSMenu? {
+        commitInlineEditIfNeeded()
         window?.makeFirstResponder(self)
 
         let location = convert(event.locationInWindow, from: nil)
@@ -160,10 +357,44 @@ final class InfraCanvasNSView: NSView {
         return canvasMenu()
     }
 
+    override func mouseMoved(with event: NSEvent) {
+        let location = convert(event.locationInWindow, from: nil)
+        updateHoverState(at: location)
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        let hadHover = hoveredNodeID != nil || hoveredPort != nil || hoveredResizeHandle != nil || hoveredWaypoint != nil || isHoveringMinimap
+        hoveredNodeID = nil
+        hoveredPort = nil
+        hoveredResizeHandle = nil
+        hoveredWaypoint = nil
+        isHoveringMinimap = false
+        NSCursor.arrow.set()
+        if hadHover {
+            needsDisplay = true
+        }
+    }
+
     override func mouseDown(with event: NSEvent) {
+        commitInlineEditIfNeeded()
         window?.makeFirstResponder(self)
 
         let location = convert(event.locationInWindow, from: nil)
+
+        if let metrics = minimapMetrics(), metrics.panelRect.contains(location) {
+            boardStore.panViewportToCenter(worldPoint: metrics.worldPoint(for: location), viewportSize: bounds.size)
+            dragState = .minimap
+            NSCursor.closedHand.set()
+            needsDisplay = true
+            return
+        }
+
+        if isSpacePanning || boardStore.activeTool == .pan {
+            dragState = .canvas(lastPoint: location)
+            NSCursor.closedHand.set()
+            return
+        }
+
         let hitNode = node(at: location)
         let isExtendingSelection = event.modifierFlags.contains(.shift)
 
@@ -179,16 +410,48 @@ final class InfraCanvasNSView: NSView {
             return
         }
 
+        if boardStore.activeTool == .select, event.clickCount == 2 {
+            if let hitNode {
+                boardStore.selectNode(hitNode.id)
+                beginInlineEdit(for: hitNode, at: location)
+                dragState = nil
+                needsDisplay = true
+                return
+            }
+            if let hitEdge = edge(at: location) {
+                boardStore.selectEdge(hitEdge.id)
+                beginInlineEdit(for: hitEdge)
+                dragState = nil
+                needsDisplay = true
+                return
+            }
+        }
+
         if boardStore.activeTool == .select,
-           let resizeNode = resizeHandleNode(at: location),
-           let originalSize = boardStore.size(for: resizeNode.id) {
-            boardStore.selectNode(resizeNode.id)
+           let resizeHit = resizeHandle(at: location),
+           let originalRect = boardStore.worldRect(for: resizeHit.node.id) {
+            boardStore.selectNode(resizeHit.node.id)
             dragState = .resize(
-                id: resizeNode.id,
+                id: resizeHit.node.id,
+                handle: resizeHit.handle,
                 startPoint: location,
-                originalSize: originalSize,
+                originalRect: originalRect,
                 hasRegisteredUndo: false
             )
+            needsDisplay = true
+            return
+        }
+
+        if boardStore.activeTool == .select,
+           let portHit = connectionPort(at: location) {
+            dragState = .connectPort(
+                sourceNodeID: portHit.nodeID,
+                sourceSide: portHit.side,
+                currentWorldPoint: worldPoint(from: location),
+                targetNodeID: nil,
+                targetSide: nil
+            )
+            NSCursor.crosshair.set()
             needsDisplay = true
             return
         }
@@ -228,19 +491,12 @@ final class InfraCanvasNSView: NSView {
             boardStore.selectEdge(hitEdge.id)
             dragState = nil
         } else if boardStore.activeTool == .select {
-            if isExtendingSelection {
-                dragState = .marquee(origin: location, current: location, initialSelection: boardStore.selectedNodeIDs)
-                needsDisplay = true
-            } else {
+            let initialSelection = isExtendingSelection ? boardStore.selectedNodeIDs : []
+            if !isExtendingSelection {
                 boardStore.selectNode(nil)
-                dragState = .canvas(lastPoint: location)
             }
-        } else if boardStore.activeTool == .pan {
-            boardStore.selectNode(nil)
-            dragState = .canvas(lastPoint: location)
-        } else {
-            boardStore.selectNode(nil)
-            dragState = .canvas(lastPoint: location)
+            dragState = .marquee(origin: location, current: location, initialSelection: initialSelection)
+            needsDisplay = true
         }
     }
 
@@ -248,6 +504,11 @@ final class InfraCanvasNSView: NSView {
         let location = convert(event.locationInWindow, from: nil)
 
         switch dragState {
+        case .minimap:
+            if let metrics = minimapMetrics() {
+                boardStore.panViewportToCenter(worldPoint: metrics.worldPoint(for: location), viewportSize: bounds.size)
+                needsDisplay = true
+            }
         case .node(let id, let startPoint, let movingIDs, let originalPositions, let hasRegisteredUndo):
             let delta = CGSize(width: location.x - startPoint.x, height: location.y - startPoint.y)
             if !hasRegisteredUndo, delta != .zero {
@@ -260,17 +521,29 @@ final class InfraCanvasNSView: NSView {
                     hasRegisteredUndo: true
                 )
             }
-            let shouldSnap = boardStore.snapToGrid && !event.modifierFlags.contains(.option)
-            boardStore.moveNodes(movingIDs, from: originalPositions, byScreenDelta: delta, snapToGrid: shouldSnap, registerUndo: false)
+            let bypassSnapping = event.modifierFlags.contains(.option)
+            let shouldSnap = boardStore.snapToGrid && !bypassSnapping
+            let smartAlign = !bypassSnapping
+            let threshold = 6 / max(boardStore.zoom, 0.25)
+            activeAlignmentGuides = boardStore.moveNodes(
+                movingIDs,
+                from: originalPositions,
+                byScreenDelta: delta,
+                snapToGrid: shouldSnap,
+                smartAlign: smartAlign,
+                alignmentThreshold: threshold,
+                registerUndo: false
+            )
             needsDisplay = true
-        case .resize(let id, let startPoint, let originalSize, let hasRegisteredUndo):
+        case .resize(let id, let handle, let startPoint, let originalRect, let hasRegisteredUndo):
             let delta = CGSize(width: location.x - startPoint.x, height: location.y - startPoint.y)
             if !hasRegisteredUndo, delta != .zero {
                 boardStore.beginUndoableAction()
                 dragState = .resize(
                     id: id,
+                    handle: handle,
                     startPoint: startPoint,
-                    originalSize: originalSize,
+                    originalRect: originalRect,
                     hasRegisteredUndo: true
                 )
             }
@@ -278,11 +551,23 @@ final class InfraCanvasNSView: NSView {
             let preserveAspectRatio = event.modifierFlags.contains(.shift)
             boardStore.resizeNode(
                 id,
-                from: originalSize,
+                from: originalRect,
+                handle: handle,
                 byScreenDelta: delta,
                 preserveAspectRatio: preserveAspectRatio,
                 snapToGrid: shouldSnap,
                 registerUndo: false
+            )
+            needsDisplay = true
+        case .connectPort(let sourceNodeID, let sourceSide, _, _, _):
+            let currentWorld = worldPoint(from: location)
+            let target = connectionTarget(at: location, excluding: sourceNodeID)
+            dragState = .connectPort(
+                sourceNodeID: sourceNodeID,
+                sourceSide: sourceSide,
+                currentWorldPoint: currentWorld,
+                targetNodeID: target?.nodeID,
+                targetSide: target?.side
             )
             needsDisplay = true
         case .connectorWaypoint(let edgeID, let index, let hasRegisteredUndo):
@@ -313,17 +598,72 @@ final class InfraCanvasNSView: NSView {
     }
 
     override func mouseUp(with event: NSEvent) {
-        if case .marquee(let origin, let current, let initialSelection) = dragState {
+        let location = convert(event.locationInWindow, from: nil)
+
+        switch dragState {
+        case .marquee(let origin, let current, let initialSelection):
             let selectionRect = normalizedRect(from: origin, to: current)
-            let selectedIDs = nodeIDs(in: selectionRect).union(initialSelection)
-            boardStore.selectNodes(selectedIDs)
+            if selectionRect.width > 3 || selectionRect.height > 3 {
+                let selectedIDs = nodeIDs(in: selectionRect).union(initialSelection)
+                boardStore.selectNodes(selectedIDs)
+            } else if initialSelection.isEmpty {
+                boardStore.selectNode(nil)
+            }
             needsDisplay = true
+        case .connectPort(let sourceNodeID, _, _, let targetNodeID, _):
+            if let targetNodeID, targetNodeID != sourceNodeID {
+                boardStore.connectNodes(sourceID: sourceNodeID, targetID: targetNodeID)
+            }
+            needsDisplay = true
+        case .node:
+            if !activeAlignmentGuides.isEmpty {
+                activeAlignmentGuides = []
+                needsDisplay = true
+            }
+        default:
+            break
         }
 
         dragState = nil
+        updateHoverState(at: location)
+    }
+
+    override func otherMouseDown(with event: NSEvent) {
+        guard event.buttonNumber == 2 else {
+            super.otherMouseDown(with: event)
+            return
+        }
+        commitInlineEditIfNeeded()
+        window?.makeFirstResponder(self)
+        let location = convert(event.locationInWindow, from: nil)
+        dragState = .canvas(lastPoint: location)
+        NSCursor.closedHand.set()
+    }
+
+    override func otherMouseDragged(with event: NSEvent) {
+        guard event.buttonNumber == 2, case .canvas(let lastPoint) = dragState else {
+            super.otherMouseDragged(with: event)
+            return
+        }
+        let location = convert(event.locationInWindow, from: nil)
+        let delta = CGSize(width: location.x - lastPoint.x, height: location.y - lastPoint.y)
+        boardStore.pan(by: delta)
+        dragState = .canvas(lastPoint: location)
+        needsDisplay = true
+    }
+
+    override func otherMouseUp(with event: NSEvent) {
+        guard event.buttonNumber == 2 else {
+            super.otherMouseUp(with: event)
+            return
+        }
+        dragState = nil
+        let location = convert(event.locationInWindow, from: nil)
+        updateHoverState(at: location)
     }
 
     override func scrollWheel(with event: NSEvent) {
+        commitInlineEditIfNeeded()
         let location = convert(event.locationInWindow, from: nil)
 
         if shouldZoom(with: event) {
@@ -337,6 +677,7 @@ final class InfraCanvasNSView: NSView {
     }
 
     override func magnify(with event: NSEvent) {
+        commitInlineEditIfNeeded()
         let location = convert(event.locationInWindow, from: nil)
         boardStore.setZoom(boardStore.zoom * (1 + event.magnification), anchoredAt: location)
         needsDisplay = true
@@ -353,13 +694,386 @@ final class InfraCanvasNSView: NSView {
     }
 
     override func keyDown(with event: NSEvent) {
+        if event.keyCode == 49 {
+            if !isSpacePanning {
+                isSpacePanning = true
+                updateCursor()
+            }
+            return
+        }
+
+        if event.keyCode == 53 {
+            boardStore.handleEscape()
+            needsDisplay = true
+            return
+        }
+
         if event.keyCode == 51 || event.keyCode == 117 {
             boardStore.deleteSelection()
             needsDisplay = true
-        } else if handleArrowKey(event) {
+            return
+        }
+
+        if handleToolShortcut(event) {
             needsDisplay = true
+            updateCursor()
+            return
+        }
+
+        if handleArrowKey(event) {
+            needsDisplay = true
+            return
+        }
+
+        super.keyDown(with: event)
+    }
+
+    override func keyUp(with event: NSEvent) {
+        if event.keyCode == 49, isSpacePanning {
+            isSpacePanning = false
+            updateCursor()
+            return
+        }
+        super.keyUp(with: event)
+    }
+
+    private func handleToolShortcut(_ event: NSEvent) -> Bool {
+        let disallowedModifiers: NSEvent.ModifierFlags = [.command, .control, .option, .shift]
+        guard event.modifierFlags.intersection(disallowedModifiers).isEmpty else {
+            return false
+        }
+
+        switch event.charactersIgnoringModifiers?.lowercased() {
+        case "v":
+            boardStore.activeTool = .select
+            return true
+        case "h":
+            boardStore.activeTool = .pan
+            return true
+        case "c":
+            boardStore.activeTool = .connect
+            return true
+        default:
+            return false
+        }
+    }
+
+    // MARK: - Drag and Drop from Palette
+
+    override func draggingEntered(_ sender: any NSDraggingInfo) -> NSDragOperation {
+        updateDropPreview(for: sender)
+    }
+
+    override func draggingUpdated(_ sender: any NSDraggingInfo) -> NSDragOperation {
+        updateDropPreview(for: sender)
+    }
+
+    override func draggingExited(_ sender: (any NSDraggingInfo)?) {
+        if dropPreview != nil {
+            dropPreview = nil
+            needsDisplay = true
+        }
+    }
+
+    override func draggingEnded(_ sender: any NSDraggingInfo) {
+        if dropPreview != nil {
+            dropPreview = nil
+            needsDisplay = true
+        }
+    }
+
+    override func performDragOperation(_ sender: any NSDraggingInfo) -> Bool {
+        defer {
+            dropPreview = nil
+            needsDisplay = true
+        }
+
+        guard let template = draggedTemplate(from: sender) else {
+            return false
+        }
+
+        let origin = dropWorldOrigin(for: sender)
+        boardStore.addNode(from: template, atWorldPoint: origin)
+        window?.makeFirstResponder(self)
+        return true
+    }
+
+    private func updateDropPreview(for sender: any NSDraggingInfo) -> NSDragOperation {
+        guard let template = draggedTemplate(from: sender) else {
+            if dropPreview != nil {
+                dropPreview = nil
+                needsDisplay = true
+            }
+            return []
+        }
+
+        let origin = dropWorldOrigin(for: sender)
+        dropPreview = DropTemplatePreview(template: template, worldOrigin: origin)
+        needsDisplay = true
+        return .copy
+    }
+
+    private func draggedTemplate(from sender: any NSDraggingInfo) -> ComponentTemplate? {
+        guard let string = sender.draggingPasteboard.string(forType: .string) else {
+            return nil
+        }
+        return ComponentTemplate.fromDragString(string)
+    }
+
+    private func dropWorldOrigin(for sender: any NSDraggingInfo) -> CGPoint {
+        let screenPoint = convert(sender.draggingLocation, from: nil)
+        let center = worldPoint(from: screenPoint)
+        let template = draggedTemplate(from: sender)
+        let halfW = (template?.defaultWidth ?? 180) / 2
+        let halfH = (template?.defaultHeight ?? 92) / 2
+        var x = Double(center.x) - halfW
+        var y = Double(center.y) - halfH
+        if boardStore.snapToGrid {
+            let grid = boardStore.gridSize
+            x = (x / grid).rounded() * grid
+            y = (y / grid).rounded() * grid
+        }
+        return CGPoint(x: x, y: y)
+    }
+
+    // MARK: - Inline Text Editing
+
+    private func beginInlineEdit(for node: DiagramNode, at screenLocation: CGPoint) {
+        commitInlineEditIfNeeded()
+
+        let worldClick = worldPoint(from: screenLocation)
+        let subtitleWorldRect = BoardRenderer.nodeSubtitleRect(for: node)
+        let isEditingSubtitle = worldClick.y <= subtitleWorldRect.maxY + 2
+        let targetWorldRect = isEditingSubtitle ? subtitleWorldRect : BoardRenderer.nodeTitleRect(for: node)
+
+        let screenOrigin = screenPoint(from: targetWorldRect.origin)
+        let frame = CGRect(
+            x: screenOrigin.x - 4,
+            y: screenOrigin.y - 3,
+            width: max(targetWorldRect.width * boardStore.zoom + 8, 120),
+            height: max(targetWorldRect.height * boardStore.zoom + 6, 24)
+        )
+
+        let font: NSFont = isEditingSubtitle
+            ? .systemFont(ofSize: max(11 * boardStore.zoom, 10), weight: .regular)
+            : .systemFont(ofSize: max((node.shape == .text ? 16 : 14) * boardStore.zoom, 11), weight: node.shape == .text ? .bold : .semibold)
+
+        presentInlineEditor(
+            target: isEditingSubtitle ? .nodeSubtitle(node.id) : .nodeTitle(node.id),
+            initialText: isEditingSubtitle ? node.subtitle : node.title,
+            frame: frame,
+            font: font,
+            alignment: node.shape == .diamond ? .center : .left
+        )
+    }
+
+    private func beginInlineEdit(for edge: DiagramEdge) {
+        commitInlineEditIfNeeded()
+
+        let routes = boardStore.routeCache.routes(for: boardStore.board)
+        guard let route = routes[edge.id] else { return }
+
+        let obstacleRects = boardStore.board.nodes.map(worldRect(for:))
+        let worldCenter: CGPoint
+        if let labelRect = BoardRenderer.connectorLabelRect(for: edge, route: route, obstacleRects: obstacleRects) {
+            worldCenter = labelRect.center
         } else {
-            super.keyDown(with: event)
+            worldCenter = route.midpoint
+        }
+
+        let screenCenter = screenPoint(from: worldCenter)
+        let width = max(140 * boardStore.zoom, 130)
+        let height = max(24 * boardStore.zoom, 24)
+        let frame = CGRect(
+            x: screenCenter.x - width / 2,
+            y: screenCenter.y - height / 2,
+            width: width,
+            height: height
+        )
+
+        presentInlineEditor(
+            target: .edgeLabel(edge.id),
+            initialText: edge.label,
+            frame: frame,
+            font: .systemFont(ofSize: max(11 * boardStore.zoom, 11), weight: .medium),
+            alignment: .center
+        )
+    }
+
+    private func presentInlineEditor(
+        target: InlineEditTarget,
+        initialText: String,
+        frame: CGRect,
+        font: NSFont,
+        alignment: NSTextAlignment
+    ) {
+        let field = NSTextField(frame: frame)
+        field.stringValue = initialText
+        field.font = font
+        field.alignment = alignment
+        field.isBordered = false
+        field.isBezeled = false
+        field.focusRingType = .none
+        field.drawsBackground = true
+        field.backgroundColor = .textBackgroundColor
+        field.textColor = .labelColor
+        field.lineBreakMode = .byClipping
+        field.usesSingleLineMode = true
+        field.wantsLayer = true
+        field.layer?.cornerRadius = 5
+        field.layer?.borderWidth = 1.5
+        field.layer?.borderColor = NSColor.controlAccentColor.cgColor
+        field.delegate = self
+
+        addSubview(field)
+        inlineEditorField = field
+        inlineEditTarget = target
+        isCancellingInlineEdit = false
+
+        window?.makeFirstResponder(field)
+        field.selectText(nil)
+    }
+
+    private func commitInlineEditIfNeeded() {
+        guard let field = inlineEditorField, let target = inlineEditTarget else { return }
+        inlineEditorField = nil
+        inlineEditTarget = nil
+
+        let shouldSave = !isCancellingInlineEdit
+        isCancellingInlineEdit = false
+        let text = field.stringValue
+        field.removeFromSuperview()
+
+        if shouldSave {
+            switch target {
+            case .nodeTitle(let nodeID):
+                let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !trimmed.isEmpty {
+                    boardStore.updateNode(nodeID, title: trimmed)
+                }
+            case .nodeSubtitle(let nodeID):
+                boardStore.updateNode(nodeID, subtitle: text.trimmingCharacters(in: .whitespacesAndNewlines))
+            case .edgeLabel(let edgeID):
+                let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+                boardStore.updateEdge(edgeID, label: trimmed, showsLabel: trimmed.isEmpty ? nil : true)
+            }
+        }
+
+        needsDisplay = true
+    }
+
+    func control(_ control: NSControl, textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {
+        if commandSelector == #selector(NSResponder.insertNewline(_:)) {
+            commitInlineEditIfNeeded()
+            window?.makeFirstResponder(self)
+            return true
+        }
+        if commandSelector == #selector(NSResponder.cancelOperation(_:)) {
+            isCancellingInlineEdit = true
+            commitInlineEditIfNeeded()
+            window?.makeFirstResponder(self)
+            return true
+        }
+        return false
+    }
+
+    func controlTextDidEndEditing(_ obj: Notification) {
+        commitInlineEditIfNeeded()
+    }
+
+    // MARK: - Hover & Cursors
+
+    private func updateHoverState(at screenPoint: CGPoint) {
+        let previousNodeID = hoveredNodeID
+        let previousPort = hoveredPort
+        let previousResizeHandle = hoveredResizeHandle
+        let previousWaypoint = hoveredWaypoint
+        let previousMinimap = isHoveringMinimap
+
+        isHoveringMinimap = minimapMetrics()?.panelRect.contains(screenPoint) ?? false
+
+        if isHoveringMinimap || boardStore.activeTool == .pan || isSpacePanning {
+            hoveredResizeHandle = nil
+            hoveredPort = nil
+            hoveredWaypoint = nil
+            hoveredNodeID = nil
+        } else if boardStore.activeTool == .select {
+            hoveredResizeHandle = resizeHandle(at: screenPoint)?.handle
+            if hoveredResizeHandle != nil {
+                hoveredPort = nil
+                hoveredWaypoint = nil
+                hoveredNodeID = boardStore.selectedNode?.id
+            } else if let portHit = connectionPort(at: screenPoint) {
+                hoveredPort = portHit
+                hoveredNodeID = portHit.nodeID
+                hoveredWaypoint = nil
+            } else {
+                hoveredPort = nil
+                hoveredWaypoint = manualWaypointHandle(at: screenPoint)
+                hoveredNodeID = node(at: screenPoint)?.id ?? nearbyHoveredNodeID(at: screenPoint)
+            }
+        } else {
+            hoveredResizeHandle = nil
+            hoveredPort = nil
+            hoveredWaypoint = nil
+            hoveredNodeID = node(at: screenPoint)?.id
+        }
+
+        updateCursor()
+
+        let portChanged = previousPort?.nodeID != hoveredPort?.nodeID || previousPort?.side != hoveredPort?.side
+        let waypointChanged = previousWaypoint?.edgeID != hoveredWaypoint?.edgeID || previousWaypoint?.index != hoveredWaypoint?.index
+        if previousNodeID != hoveredNodeID
+            || portChanged
+            || previousResizeHandle != hoveredResizeHandle
+            || waypointChanged
+            || previousMinimap != isHoveringMinimap {
+            needsDisplay = true
+        }
+    }
+
+    private func updateCursor() {
+        if case .canvas = dragState {
+            NSCursor.closedHand.set()
+            return
+        }
+        if case .minimap = dragState {
+            NSCursor.closedHand.set()
+            return
+        }
+        if case .connectPort = dragState {
+            NSCursor.crosshair.set()
+            return
+        }
+        if isSpacePanning || boardStore.activeTool == .pan || isHoveringMinimap {
+            NSCursor.openHand.set()
+            return
+        }
+        if boardStore.activeTool == .connect || hoveredPort != nil {
+            NSCursor.crosshair.set()
+            return
+        }
+        if let handle = hoveredResizeHandle {
+            cursor(for: handle).set()
+            return
+        }
+        if hoveredWaypoint != nil {
+            NSCursor.pointingHand.set()
+            return
+        }
+        NSCursor.arrow.set()
+    }
+
+    private func cursor(for handle: ResizeHandle) -> NSCursor {
+        switch handle {
+        case .left, .right:
+            .resizeLeftRight
+        case .top, .bottom:
+            .resizeUpDown
+        case .topLeft, .bottomRight:
+            DiagonalResizeCursors.nwse
+        case .topRight, .bottomLeft:
+            DiagonalResizeCursors.nesw
         }
     }
 
@@ -395,30 +1109,32 @@ final class InfraCanvasNSView: NSView {
         context.saveGState()
         defer { context.restoreGState() }
 
-        let spacing = 32 * boardStore.zoom
-        guard spacing >= 8 else { return }
+        var spacing = BoardRenderer.gridSpacing * boardStore.zoom
+        while spacing < 12 {
+            spacing *= 2
+        }
 
-        let offsetX = boardStore.viewportOffset.width.truncatingRemainder(dividingBy: spacing)
-        let offsetY = boardStore.viewportOffset.height.truncatingRemainder(dividingBy: spacing)
+        let rawOffsetX = boardStore.viewportOffset.width.truncatingRemainder(dividingBy: spacing)
+        let rawOffsetY = boardStore.viewportOffset.height.truncatingRemainder(dividingBy: spacing)
+        let startX = rawOffsetX >= 0 ? rawOffsetX : rawOffsetX + spacing
+        let startY = rawOffsetY >= 0 ? rawOffsetY : rawOffsetY + spacing
 
-        context.setStrokeColor(NSColor.separatorColor.withAlphaComponent(0.42).cgColor)
-        context.setLineWidth(1)
+        let dotDiameter = min(max(2.1 * sqrt(boardStore.zoom), 1.5), 3.0)
+        let radius = dotDiameter / 2
 
-        var x = offsetX
-        while x < rect.maxX {
-            context.move(to: CGPoint(x: x, y: rect.minY))
-            context.addLine(to: CGPoint(x: x, y: rect.maxY))
+        context.setFillColor(NSColor.secondaryLabelColor.withAlphaComponent(0.28).cgColor)
+
+        var x = startX
+        while x <= rect.maxX + radius {
+            var y = startY
+            while y <= rect.maxY + radius {
+                context.addEllipse(in: CGRect(x: x - radius, y: y - radius, width: dotDiameter, height: dotDiameter))
+                y += spacing
+            }
             x += spacing
         }
 
-        var y = offsetY
-        while y < rect.maxY {
-            context.move(to: CGPoint(x: rect.minX, y: y))
-            context.addLine(to: CGPoint(x: rect.maxX, y: y))
-            y += spacing
-        }
-
-        context.strokePath()
+        context.fillPath()
     }
 
     private func drawMarqueeSelection() {
@@ -436,15 +1152,15 @@ final class InfraCanvasNSView: NSView {
         path.stroke()
     }
 
-    private func drawMinimap() {
-        guard !boardStore.board.nodes.isEmpty, bounds.width >= 520, bounds.height >= 360 else { return }
-        guard let worldBounds = minimapWorldBounds() else { return }
+    private func minimapMetrics() -> MinimapMetrics? {
+        guard !boardStore.board.nodes.isEmpty, bounds.width >= 520, bounds.height >= 360 else { return nil }
+        guard let worldBounds = minimapWorldBounds() else { return nil }
 
         let size = CGSize(width: min(184, bounds.width * 0.22), height: min(128, bounds.height * 0.22))
         let rect = CGRect(x: bounds.maxX - size.width - 16, y: bounds.minY + 16, width: size.width, height: size.height)
         let innerRect = rect.insetBy(dx: 10, dy: 10)
         let scale = min(innerRect.width / worldBounds.width, innerRect.height / worldBounds.height)
-        guard scale.isFinite, scale > 0 else { return }
+        guard scale.isFinite, scale > 0 else { return nil }
 
         let contentSize = CGSize(width: worldBounds.width * scale, height: worldBounds.height * scale)
         let contentOrigin = CGPoint(
@@ -452,22 +1168,21 @@ final class InfraCanvasNSView: NSView {
             y: innerRect.midY - contentSize.height / 2
         )
 
-        func mapPoint(_ point: CGPoint) -> CGPoint {
-            CGPoint(
-                x: contentOrigin.x + (point.x - worldBounds.minX) * scale,
-                y: contentOrigin.y + (point.y - worldBounds.minY) * scale
-            )
-        }
+        return MinimapMetrics(
+            panelRect: rect,
+            worldBounds: worldBounds,
+            scale: scale,
+            contentOrigin: contentOrigin
+        )
+    }
 
-        func mapRect(_ worldRect: CGRect) -> CGRect {
-            let origin = mapPoint(worldRect.origin)
-            return CGRect(x: origin.x, y: origin.y, width: worldRect.width * scale, height: worldRect.height * scale)
-        }
+    private func drawMinimap() {
+        guard let metrics = minimapMetrics() else { return }
 
-        let backgroundPath = NSBezierPath(roundedRect: rect, xRadius: 8, yRadius: 8)
+        let backgroundPath = NSBezierPath(roundedRect: metrics.panelRect, xRadius: 8, yRadius: 8)
         NSColor.textBackgroundColor.withAlphaComponent(0.92).setFill()
         backgroundPath.fill()
-        NSColor.separatorColor.withAlphaComponent(0.45).setStroke()
+        (isHoveringMinimap ? NSColor.controlAccentColor.withAlphaComponent(0.65) : NSColor.separatorColor.withAlphaComponent(0.45)).setStroke()
         backgroundPath.lineWidth = 1
         backgroundPath.stroke()
 
@@ -476,7 +1191,7 @@ final class InfraCanvasNSView: NSView {
         defer { context.restoreGState() }
 
         for node in boardStore.board.nodes {
-            let nodeRect = mapRect(worldRect(for: node))
+            let nodeRect = metrics.mapRect(worldRect(for: node))
             let visibleRect = CGRect(
                 x: nodeRect.minX,
                 y: nodeRect.minY,
@@ -495,14 +1210,14 @@ final class InfraCanvasNSView: NSView {
                   let target = boardStore.board.nodes.first(where: { $0.id == edge.targetNodeID }) else {
                 continue
             }
-            context.move(to: mapPoint(worldRect(for: source).center))
-            context.addLine(to: mapPoint(worldRect(for: target).center))
+            context.move(to: metrics.mapPoint(worldRect(for: source).center))
+            context.addLine(to: metrics.mapPoint(worldRect(for: target).center))
         }
         context.strokePath()
 
         let endpointIDs = boardStore.board.connectorEndpointNodeIDs
         for node in boardStore.board.nodes where endpointIDs.contains(node.id) {
-            let nodeRect = mapRect(worldRect(for: node))
+            let nodeRect = metrics.mapRect(worldRect(for: node))
             let visibleRect = CGRect(
                 x: nodeRect.minX,
                 y: nodeRect.minY,
@@ -514,453 +1229,109 @@ final class InfraCanvasNSView: NSView {
             path.fill()
         }
 
-        let viewportPath = NSBezierPath(rect: mapRect(visibleWorldRect()))
+        let viewportPath = NSBezierPath(rect: metrics.mapRect(visibleWorldRect()))
         NSColor.controlAccentColor.withAlphaComponent(0.88).setStroke()
         viewportPath.lineWidth = 1.5
         viewportPath.stroke()
     }
 
-    private func drawEdges() {
-        guard let context = NSGraphicsContext.current?.cgContext else { return }
-
-        context.saveGState()
-        defer { context.restoreGState() }
-
-        let nodeRects = screenRectsByNodeID()
-        let labelObstacleRects = Array(nodeRects.values)
-        for edge in boardStore.board.edges {
-            draw(edge, nodeRects: nodeRects, labelObstacleRects: labelObstacleRects, in: context)
-        }
-    }
-
-    private func drawSelectedGroupBounds() {
-        guard let group = boardStore.selectedGroup,
-              let rect = screenBounds(for: group.nodeIDs) else {
-            return
-        }
-
-        let expandedRect = rect.insetBy(dx: -14 * boardStore.zoom, dy: -14 * boardStore.zoom)
-        let path = NSBezierPath(roundedRect: expandedRect, xRadius: 14 * boardStore.zoom, yRadius: 14 * boardStore.zoom)
-        let dashPattern: [CGFloat] = [6 * boardStore.zoom, 4 * boardStore.zoom]
-        path.setLineDash(dashPattern, count: dashPattern.count, phase: 0)
-        NSColor.controlAccentColor.withAlphaComponent(0.55).setStroke()
-        path.lineWidth = 1.5
-        path.stroke()
-
-        drawGroupLabel(group.name, at: CGPoint(x: expandedRect.minX + 10 * boardStore.zoom, y: expandedRect.maxY + 8 * boardStore.zoom))
-    }
-
-    private func drawGroupLabel(_ text: String, at origin: CGPoint) {
-        let font = NSFont.systemFont(ofSize: max(11 * boardStore.zoom, 9), weight: .medium)
-        let attributes: [NSAttributedString.Key: Any] = [
-            .font: font,
-            .foregroundColor: NSColor.controlAccentColor
-        ]
-        let textSize = (text as NSString).size(withAttributes: attributes)
-        let padding = CGSize(width: 7 * boardStore.zoom, height: 4 * boardStore.zoom)
-        let labelRect = CGRect(
-            x: origin.x,
-            y: origin.y - textSize.height / 2 - padding.height,
-            width: textSize.width + padding.width * 2,
-            height: textSize.height + padding.height * 2
-        )
-
-        let backgroundPath = NSBezierPath(roundedRect: labelRect, xRadius: 6 * boardStore.zoom, yRadius: 6 * boardStore.zoom)
-        NSColor.textBackgroundColor.withAlphaComponent(0.96).setFill()
-        backgroundPath.fill()
-        NSColor.controlAccentColor.withAlphaComponent(0.35).setStroke()
-        backgroundPath.lineWidth = 1
-        backgroundPath.stroke()
-
-        text.draw(in: labelRect.insetBy(dx: padding.width, dy: padding.height), withAttributes: attributes)
-    }
-
-    private func draw(
-        _ edge: DiagramEdge,
-        nodeRects: [DiagramNode.ID: CGRect],
-        labelObstacleRects: [CGRect],
-        in context: CGContext
-    ) {
-        guard let connectorPath = connectorPath(for: edge, nodeRects: nodeRects) else { return }
-
-        let selected = boardStore.selectedEdgeID == edge.id
-        let strokeColor = selected ? NSColor.controlAccentColor : nsColor(for: edge.kind)
-
-        context.saveGState()
-        defer { context.restoreGState() }
-
-        context.setStrokeColor(strokeColor.cgColor)
-        context.setLineWidth(selected ? edge.kind.lineWidth + 1 : edge.kind.lineWidth)
-        context.setLineCap(.round)
-        context.setLineJoin(.round)
-        let dashPattern = edge.kind.dashPattern(scale: max(boardStore.zoom, 0.5))
-        if !dashPattern.isEmpty {
-            context.setLineDash(phase: 0, lengths: dashPattern)
-        }
-        context.move(to: connectorPath.start)
-        for point in connectorPath.points.dropFirst() {
-            context.addLine(to: point)
-        }
-        context.strokePath()
-
-        if edge.hasArrow {
-            drawArrowhead(from: connectorPath.arrowStart, to: connectorPath.end, color: strokeColor, in: context)
-        }
-
-        if edge.showsLabel, !edge.label.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            let labelSize = connectorLabelSize(for: edge.label)
-            let labelCenter = ConnectorRouter.labelCenter(
-                for: connectorPath,
-                labelSize: labelSize,
-                avoiding: labelObstacleRects,
-                gap: max(8 * boardStore.zoom, 6)
-            )
-            drawLabel(edge.label, centeredAt: labelCenter, selected: selected)
-        }
-    }
-
-    private func drawArrowhead(from start: CGPoint, to end: CGPoint, color: NSColor, in context: CGContext) {
-        let angle = atan2(end.y - start.y, end.x - start.x)
-        let length = max(10 * boardStore.zoom, 8)
-        let spread = CGFloat.pi / 7
-
-        let first = CGPoint(
-            x: end.x - length * cos(angle - spread),
-            y: end.y - length * sin(angle - spread)
-        )
-        let second = CGPoint(
-            x: end.x - length * cos(angle + spread),
-            y: end.y - length * sin(angle + spread)
-        )
-
-        context.setFillColor(color.cgColor)
-        context.beginPath()
-        context.move(to: end)
-        context.addLine(to: first)
-        context.addLine(to: second)
-        context.closePath()
-        context.fillPath()
-    }
-
-    private func connectorLabelSize(for text: String) -> CGSize {
-        let font = NSFont.systemFont(ofSize: max(11 * boardStore.zoom, 9), weight: .medium)
-        let paragraphStyle = NSMutableParagraphStyle()
-        paragraphStyle.alignment = .center
-        paragraphStyle.lineBreakMode = .byTruncatingTail
-
-        let attributes: [NSAttributedString.Key: Any] = [
-            .font: font,
-            .foregroundColor: NSColor.secondaryLabelColor,
-            .paragraphStyle: paragraphStyle
-        ]
-
-        let maxTextWidth = max(150 * boardStore.zoom, 80)
-        let textSize = (text as NSString).boundingRect(
-            with: CGSize(width: maxTextWidth, height: 24 * boardStore.zoom),
-            options: [.usesLineFragmentOrigin],
-            attributes: attributes
-        ).size
-
-        let horizontalPadding = 8 * boardStore.zoom
-        let verticalPadding = 4 * boardStore.zoom
-        return CGSize(width: textSize.width + horizontalPadding * 2, height: textSize.height + verticalPadding * 2)
-    }
-
-    private func drawLabel(_ text: String, centeredAt midpoint: CGPoint, selected: Bool) {
-        let font = NSFont.systemFont(ofSize: max(11 * boardStore.zoom, 9), weight: .medium)
-        let paragraphStyle = NSMutableParagraphStyle()
-        paragraphStyle.alignment = .center
-        paragraphStyle.lineBreakMode = .byTruncatingTail
-
-        let attributes: [NSAttributedString.Key: Any] = [
-            .font: font,
-            .foregroundColor: selected ? NSColor.controlAccentColor : NSColor.secondaryLabelColor,
-            .paragraphStyle: paragraphStyle
-        ]
-
-        let maxTextWidth = max(150 * boardStore.zoom, 80)
-        let textSize = (text as NSString).boundingRect(
-            with: CGSize(width: maxTextWidth, height: 24 * boardStore.zoom),
-            options: [.usesLineFragmentOrigin],
-            attributes: attributes
-        ).size
-
-        let horizontalPadding = 8 * boardStore.zoom
-        let verticalPadding = 4 * boardStore.zoom
-        let labelRect = CGRect(
-            x: midpoint.x - (textSize.width + horizontalPadding * 2) / 2,
-            y: midpoint.y - (textSize.height + verticalPadding * 2) / 2,
-            width: textSize.width + horizontalPadding * 2,
-            height: textSize.height + verticalPadding * 2
-        )
-
-        let backgroundPath = NSBezierPath(roundedRect: labelRect, xRadius: 7 * boardStore.zoom, yRadius: 7 * boardStore.zoom)
-        NSColor.textBackgroundColor.withAlphaComponent(0.94).setFill()
-        backgroundPath.fill()
-
-        (selected ? NSColor.controlAccentColor.withAlphaComponent(0.5) : NSColor.separatorColor.withAlphaComponent(0.45)).setStroke()
-        backgroundPath.lineWidth = 1
-        backgroundPath.stroke()
-
-        text.draw(
-            in: labelRect.insetBy(dx: horizontalPadding, dy: verticalPadding),
-            withAttributes: attributes
-        )
-    }
-
-    private func drawNodes() {
-        for node in boardStore.board.nodes {
-            draw(node)
-        }
-    }
-
-    private func drawConnectorEndpointNodes() {
-        let endpointIDs = boardStore.board.connectorEndpointNodeIDs
-        guard !endpointIDs.isEmpty else { return }
-
-        for node in boardStore.board.nodes where endpointIDs.contains(node.id) {
-            draw(node)
-        }
-    }
-
-    private func drawManualRouteHandles() {
-        guard let edge = boardStore.selectedEdge,
-              edge.style == .orthogonal,
-              let manualRoute = edge.manualRoute else {
-            return
-        }
-
-        let size = max(10 * boardStore.zoom, 8)
-        for waypoint in manualRoute.waypoints {
-            let center = screenPoint(from: waypoint.point)
-            let rect = CGRect(
-                x: center.x - size / 2,
-                y: center.y - size / 2,
-                width: size,
-                height: size
-            )
-            let path = NSBezierPath(roundedRect: rect, xRadius: 2 * boardStore.zoom, yRadius: 2 * boardStore.zoom)
-            NSColor.controlAccentColor.setFill()
-            path.fill()
-            NSColor.textBackgroundColor.setStroke()
-            path.lineWidth = max(1.5 * boardStore.zoom, 1)
-            path.stroke()
-        }
-    }
-
-    private func draw(_ node: DiagramNode) {
-        let rect = screenRect(for: node)
-        let selected = boardStore.selectedNodeIDs.contains(node.id)
-        let pendingConnection = boardStore.connectionSourceNodeID == node.id
-        let cornerRadius = 10 * boardStore.zoom
-        let path = NSBezierPath(roundedRect: rect, xRadius: cornerRadius, yRadius: cornerRadius)
-
-        NSColor.windowBackgroundColor.setFill()
-        path.fill()
-
-        NSColor.separatorColor.withAlphaComponent(0.45).setStroke()
-        path.lineWidth = 1
-        path.stroke()
-
-        if selected || pendingConnection {
-            let selectionPath = NSBezierPath(roundedRect: rect.insetBy(dx: -4, dy: -4), xRadius: cornerRadius + 4, yRadius: cornerRadius + 4)
-            (pendingConnection ? NSColor.systemGreen : NSColor.controlAccentColor).setStroke()
-            selectionPath.lineWidth = 2
-            selectionPath.stroke()
-        }
-
-        drawNodeContent(node, in: rect)
-
-        if selected, boardStore.selectedNode?.id == node.id {
-            drawResizeHandle(for: rect)
-        }
-    }
-
-    private func drawNodeContent(_ node: DiagramNode, in rect: CGRect) {
-        let compactHeight = 120 * boardStore.zoom
-        let iconRect: CGRect
-        let titleRect: CGRect
-        let subtitleRect: CGRect
-        let textX = rect.minX + 66 * boardStore.zoom
-        let textWidth = max(rect.width - 82 * boardStore.zoom, 10)
-
-        if rect.height > compactHeight {
-            let topTextY = rect.maxY - 38 * boardStore.zoom
-            iconRect = CGRect(
-                x: rect.minX + 14 * boardStore.zoom,
-                y: topTextY - 18 * boardStore.zoom,
-                width: 40 * boardStore.zoom,
-                height: 40 * boardStore.zoom
-            )
-            titleRect = CGRect(x: textX, y: topTextY, width: textWidth, height: 22 * boardStore.zoom)
-            subtitleRect = CGRect(x: textX, y: topTextY - 24 * boardStore.zoom, width: textWidth, height: 18 * boardStore.zoom)
-        } else {
-            iconRect = CGRect(
-                x: rect.minX + 14 * boardStore.zoom,
-                y: rect.midY - 20 * boardStore.zoom,
-                width: 40 * boardStore.zoom,
-                height: 40 * boardStore.zoom
-            )
-            titleRect = CGRect(x: textX, y: rect.midY + 2 * boardStore.zoom, width: textWidth, height: 22 * boardStore.zoom)
-            subtitleRect = CGRect(x: textX, y: rect.midY - 22 * boardStore.zoom, width: textWidth, height: 18 * boardStore.zoom)
-        }
-
-        drawSymbol(node.symbolName, tint: nsColor(for: node.tint), in: iconRect)
-        drawText(
-            node.title,
-            in: titleRect,
-            font: .systemFont(ofSize: 14 * boardStore.zoom, weight: .semibold),
-            color: .labelColor
-        )
-        drawText(
-            node.subtitle,
-            in: subtitleRect,
-            font: .systemFont(ofSize: 11 * boardStore.zoom, weight: .regular),
-            color: .secondaryLabelColor
-        )
-
-        let trimmedNotes = node.notes.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmedNotes.isEmpty, rect.height > compactHeight else { return }
-
-        let notesRect = CGRect(
-            x: rect.minX + 14 * boardStore.zoom,
-            y: rect.minY + 16 * boardStore.zoom,
-            width: max(rect.width - 28 * boardStore.zoom, 10),
-            height: max(subtitleRect.minY - rect.minY - 24 * boardStore.zoom, 0)
-        )
-        guard notesRect.height >= 28 * boardStore.zoom else { return }
-
-        drawMultilineText(
-            trimmedNotes,
-            in: notesRect,
-            font: .systemFont(ofSize: 11 * boardStore.zoom, weight: .regular),
-            color: .secondaryLabelColor
-        )
-    }
-
-    private func drawResizeHandle(for rect: CGRect) {
-        let handleRect = resizeHandleRect(for: rect)
-        let path = NSBezierPath(roundedRect: handleRect, xRadius: 4 * boardStore.zoom, yRadius: 4 * boardStore.zoom)
-
-        NSColor.textBackgroundColor.setFill()
-        path.fill()
-
-        NSColor.controlAccentColor.setStroke()
-        path.lineWidth = 1.5
-        path.stroke()
-
-        let insetRect = handleRect.insetBy(dx: 4 * boardStore.zoom, dy: 4 * boardStore.zoom)
-        let gripPath = NSBezierPath()
-        gripPath.move(to: CGPoint(x: insetRect.minX, y: insetRect.maxY))
-        gripPath.line(to: CGPoint(x: insetRect.maxX, y: insetRect.minY))
-        gripPath.move(to: CGPoint(x: insetRect.midX, y: insetRect.maxY))
-        gripPath.line(to: CGPoint(x: insetRect.maxX, y: insetRect.midY))
-        NSColor.controlAccentColor.withAlphaComponent(0.72).setStroke()
-        gripPath.lineWidth = 1
-        gripPath.stroke()
-    }
-
-    private func drawSymbol(_ name: String, tint: NSColor, in rect: CGRect) {
-        guard let image = SymbolCatalog.image(named: name) else {
-            drawText("?", in: rect, font: .systemFont(ofSize: 22 * boardStore.zoom, weight: .bold), color: tint)
-            return
-        }
-
-        let configuration = NSImage.SymbolConfiguration(pointSize: 24 * boardStore.zoom, weight: .semibold)
-        let configuredImage = image.withSymbolConfiguration(configuration) ?? image
-        let imageRect = CGRect(x: rect.midX - rect.width / 2, y: rect.midY - rect.height / 2, width: rect.width, height: rect.height)
-
-        guard let context = NSGraphicsContext.current?.cgContext,
-              let cgImage = configuredImage.cgImage(forProposedRect: nil, context: nil, hints: nil) else {
-            tint.set()
-            configuredImage.draw(in: imageRect, from: .zero, operation: .sourceOver, fraction: 1)
-            return
-        }
-
-        context.saveGState()
-        context.clip(to: imageRect, mask: cgImage)
-        context.setFillColor(tint.cgColor)
-        context.fill(imageRect)
-        context.restoreGState()
-    }
-
-    private func drawText(_ text: String, in rect: CGRect, font: NSFont, color: NSColor) {
-        let paragraphStyle = NSMutableParagraphStyle()
-        paragraphStyle.lineBreakMode = .byTruncatingTail
-
-        let attributes: [NSAttributedString.Key: Any] = [
-            .font: font,
-            .foregroundColor: color,
-            .paragraphStyle: paragraphStyle
-        ]
-
-        text.draw(in: rect, withAttributes: attributes)
-    }
-
-    private func drawMultilineText(_ text: String, in rect: CGRect, font: NSFont, color: NSColor) {
-        let paragraphStyle = NSMutableParagraphStyle()
-        paragraphStyle.lineBreakMode = .byWordWrapping
-        paragraphStyle.alignment = .left
-
-        let attributes: [NSAttributedString.Key: Any] = [
-            .font: font,
-            .foregroundColor: color,
-            .paragraphStyle: paragraphStyle
-        ]
-
-        NSGraphicsContext.saveGraphicsState()
-        NSBezierPath(rect: rect).addClip()
-        text.draw(in: rect, withAttributes: attributes)
-        NSGraphicsContext.restoreGraphicsState()
-    }
-
     private func node(at screenPoint: CGPoint) -> DiagramNode? {
-        boardStore.board.nodes.reversed().first { node in
-            screenRect(for: node).contains(screenPoint)
+        let worldLocation = worldPoint(from: screenPoint)
+        // Prefer visible foreground nodes before background container zones so nested components are easy to select.
+        if let foreground = boardStore.board.nodes.reversed().first(where: { !$0.isHidden && !$0.shape.isBackgroundContainer && worldRect(for: $0).contains(worldLocation) }) {
+            return foreground
+        }
+        return boardStore.board.nodes.reversed().first { node in
+            !node.isHidden && node.shape.isBackgroundContainer && worldRect(for: node).contains(worldLocation)
         }
     }
 
-    private func resizeHandleNode(at screenPoint: CGPoint) -> DiagramNode? {
-        guard let selectedNode = boardStore.selectedNode else { return nil }
-        let rect = screenRect(for: selectedNode)
-        return resizeHandleRect(for: rect).contains(screenPoint) ? selectedNode : nil
+    private func nearbyHoveredNodeID(at screenPoint: CGPoint) -> DiagramNode.ID? {
+        guard let currentID = hoveredNodeID,
+              let currentNode = boardStore.board.nodes.first(where: { $0.id == currentID }) else {
+            return nil
+        }
+        let worldLocation = worldPoint(from: screenPoint)
+        let pad = 24 / max(boardStore.zoom, 0.25)
+        return worldRect(for: currentNode).insetBy(dx: -pad, dy: -pad).contains(worldLocation) ? currentID : nil
     }
 
-    private func resizeHandleRect(for nodeRect: CGRect) -> CGRect {
-        let size = max(12 * boardStore.zoom, 10)
-        return CGRect(
-            x: nodeRect.maxX - size / 2,
-            y: nodeRect.maxY - size / 2,
-            width: size,
-            height: size
-        )
+    private func resizeHandle(at screenPoint: CGPoint) -> (node: DiagramNode, handle: ResizeHandle)? {
+        guard let selectedNode = boardStore.selectedNode, !selectedNode.isLocked, !selectedNode.isHidden else { return nil }
+        let worldLocation = worldPoint(from: screenPoint)
+        let nodeRect = worldRect(for: selectedNode)
+
+        for handle in ResizeHandle.allCases {
+            let hitRect = BoardRenderer.worldResizeHandleHitRect(for: nodeRect, handle: handle, zoom: boardStore.zoom)
+            if hitRect.contains(worldLocation) {
+                return (selectedNode, handle)
+            }
+        }
+        return nil
+    }
+
+    private func connectionPort(at screenPoint: CGPoint) -> (nodeID: DiagramNode.ID, side: ConnectorAnchorSide)? {
+        var candidateIDs: [DiagramNode.ID] = []
+        if let primary = boardStore.selectedNode?.id {
+            candidateIDs.append(primary)
+        }
+        if let hovered = hoveredNodeID, !candidateIDs.contains(hovered) {
+            candidateIDs.append(hovered)
+        }
+        guard !candidateIDs.isEmpty else { return nil }
+
+        let worldLocation = worldPoint(from: screenPoint)
+        let hitRadius = BoardRenderer.worldConnectionPortHitRadius(zoom: boardStore.zoom)
+
+        for nodeID in candidateIDs {
+            guard let node = boardStore.board.nodes.first(where: { $0.id == nodeID }) else { continue }
+            let rect = worldRect(for: node)
+            for side in ConnectorAnchorSide.allCases {
+                let center = BoardRenderer.worldConnectionPortCenter(for: rect, side: side, zoom: boardStore.zoom)
+                if hypot(worldLocation.x - center.x, worldLocation.y - center.y) <= hitRadius {
+                    return (node.id, side)
+                }
+            }
+        }
+        return nil
+    }
+
+    private func connectionTarget(at screenPoint: CGPoint, excluding sourceNodeID: DiagramNode.ID) -> (nodeID: DiagramNode.ID, side: ConnectorAnchorSide)? {
+        let worldLocation = worldPoint(from: screenPoint)
+        let pad = 22 / max(boardStore.zoom, 0.25)
+
+        for node in boardStore.board.nodes.reversed() where node.id != sourceNodeID && !node.isHidden {
+            let rect = worldRect(for: node)
+            if rect.insetBy(dx: -pad, dy: -pad).contains(worldLocation) {
+                let nearestSide = ConnectorAnchorSide.allCases.min { lhs, rhs in
+                    let leftAnchor = lhs.anchorPoint(in: rect)
+                    let rightAnchor = rhs.anchorPoint(in: rect)
+                    return hypot(worldLocation.x - leftAnchor.x, worldLocation.y - leftAnchor.y)
+                        < hypot(worldLocation.x - rightAnchor.x, worldLocation.y - rightAnchor.y)
+                } ?? .left
+                return (node.id, nearestSide)
+            }
+        }
+        return nil
     }
 
     private func edge(at screenPoint: CGPoint) -> DiagramEdge? {
-        boardStore.board.edges.reversed().first { edge in
-            guard let connectorPath = connectorPath(for: edge) else { return false }
+        let worldLocation = worldPoint(from: screenPoint)
+        let hitTolerance = max(8 / max(boardStore.zoom, 0.25), 6)
+        let routes = boardStore.routeCache.routes(for: boardStore.board)
+
+        return boardStore.board.edges.reversed().first { edge in
+            guard let connectorPath = routes[edge.id] else { return false }
             return connectorPath.segments.contains { segment in
-                distance(from: screenPoint, toSegmentStart: segment.start, end: segment.end) <= max(8, 6 * boardStore.zoom)
+                distance(from: worldLocation, toSegmentStart: segment.start, end: segment.end) <= hitTolerance
             }
         }
     }
 
     private func nodeIDs(in screenRect: CGRect) -> Set<DiagramNode.ID> {
         Set(boardStore.board.nodes.compactMap { node in
-            screenRect.intersects(self.screenRect(for: node)) ? node.id : nil
+            !node.isHidden && screenRect.intersects(self.screenRect(for: node)) ? node.id : nil
         })
-    }
-
-    private func screenBounds(for nodeIDs: Set<DiagramNode.ID>) -> CGRect? {
-        let rects = boardStore.board.nodes
-            .filter { nodeIDs.contains($0.id) }
-            .map(screenRect(for:))
-
-        guard var bounds = rects.first else { return nil }
-        for rect in rects.dropFirst() {
-            bounds = bounds.union(rect)
-        }
-        return bounds
     }
 
     private func minimapWorldBounds() -> CGRect? {
@@ -997,64 +1368,6 @@ final class InfraCanvasNSView: NSView {
         )
     }
 
-    private func connectorPath(for edge: DiagramEdge) -> ConnectorRoute? {
-        connectorPath(for: edge, nodeRects: screenRectsByNodeID())
-    }
-
-    private func connectorPath(for edge: DiagramEdge, nodeRects: [DiagramNode.ID: CGRect]) -> ConnectorRoute? {
-        guard let source = boardStore.board.nodes.first(where: { $0.id == edge.sourceNodeID }),
-              let target = boardStore.board.nodes.first(where: { $0.id == edge.targetNodeID }) else {
-            return nil
-        }
-
-        guard let sourceRect = nodeRects[source.id],
-              let targetRect = nodeRects[target.id] else {
-            return nil
-        }
-
-        let obstacleRects = connectorRouteObstacleRects(from: nodeRects, excluding: [source.id, target.id])
-        let options = ConnectorRoutingOptions(
-            obstaclePadding: max(10 * boardStore.zoom, 8),
-            channelPadding: max(18 * boardStore.zoom, 14),
-            endpointLead: max(18 * boardStore.zoom, 12),
-            bendPenalty: max(90 * boardStore.zoom, 60),
-            backwardAnchorPenalty: max(180 * boardStore.zoom, 120),
-            routingBoundsPadding: max(180 * boardStore.zoom, 120),
-            maximumObstacleCount: 10
-        )
-
-        return ConnectorRouter.route(
-            style: edge.style,
-            sourceRect: sourceRect,
-            targetRect: targetRect,
-            obstacleRects: obstacleRects,
-            manualRoute: edge.manualRoute.map(scaledManualRoute),
-            options: options
-        )
-    }
-
-    private func scaledManualRoute(_ route: ManualConnectorRoute) -> ManualConnectorRoute {
-        ManualConnectorRoute(
-            sourceSide: route.sourceSide,
-            targetSide: route.targetSide,
-            waypoints: route.waypoints.map { waypoint in
-                DiagramPoint(screenPoint(from: waypoint.point))
-            }
-        )
-    }
-
-    private func screenRectsByNodeID() -> [DiagramNode.ID: CGRect] {
-        Dictionary(uniqueKeysWithValues: boardStore.board.nodes.map { node in
-            (node.id, screenRect(for: node))
-        })
-    }
-
-    private func connectorRouteObstacleRects(from nodeRects: [DiagramNode.ID: CGRect], excluding nodeIDs: Set<DiagramNode.ID>) -> [CGRect] {
-        nodeRects.compactMap { id, rect in
-            nodeIDs.contains(id) ? nil : rect
-        }
-    }
-
     private func distance(from point: CGPoint, toSegmentStart start: CGPoint, end: CGPoint) -> CGFloat {
         let dx = end.x - start.x
         let dy = end.y - start.y
@@ -1078,33 +1391,7 @@ final class InfraCanvasNSView: NSView {
     }
 
     private func nsColor(for tint: NodeTint) -> NSColor {
-        switch tint {
-        case .blue: .systemBlue
-        case .green: .systemGreen
-        case .orange: .systemOrange
-        case .purple: .systemPurple
-        case .red: .systemRed
-        case .gray: .systemGray
-        }
-    }
-
-    private func nsColor(for kind: ConnectorKind) -> NSColor {
-        switch kind {
-        case .generic:
-            NSColor.secondaryLabelColor.withAlphaComponent(0.64)
-        case .ethernet:
-            NSColor.systemBlue.withAlphaComponent(0.82)
-        case .wifi:
-            NSColor.systemTeal.withAlphaComponent(0.82)
-        case .fiber:
-            NSColor.systemPink.withAlphaComponent(0.84)
-        case .vpn:
-            NSColor.systemPurple.withAlphaComponent(0.82)
-        case .power:
-            NSColor.systemGreen.withAlphaComponent(0.84)
-        case .dependency:
-            NSColor.secondaryLabelColor.withAlphaComponent(0.48)
-        }
+        BoardRenderer.nsColor(for: tint)
     }
 
     private func worldPoint(from screenPoint: CGPoint) -> CGPoint {
@@ -1172,14 +1459,14 @@ final class InfraCanvasNSView: NSView {
 
         if boardStore.selectedGroup != nil {
             menu.addItem(actionItem("Rename Group...", action: #selector(renameGroupFromMenu), imageName: "pencil"))
-        } else if boardStore.hasMultipleSelectedNodes {
-            menu.addItem(actionItem("Group Selection", action: #selector(groupSelectionFromMenu), imageName: "rectangle.3.group", enabled: boardStore.canGroupSelectedNodes))
-        } else {
+        } else if !boardStore.hasMultipleSelectedNodes {
             menu.addItem(actionItem("Rename...", action: #selector(renameComponentFromMenu), imageName: "pencil"))
+            menu.addItem(actionItem("Edit Notes...", action: #selector(editNotesFromMenu), imageName: "note.text"))
         }
-        menu.addItem(actionItem("Edit Notes...", action: #selector(editNotesFromMenu), imageName: "note.text"))
 
-        menu.addItem(.separator())
+        if !menu.items.isEmpty {
+            menu.addItem(.separator())
+        }
         if boardStore.canConnectSelectedNodes {
             menu.addItem(actionItem("Connect Selection", action: #selector(connectSelectionFromMenu), imageName: "point.3.connected.trianglepath.dotted"))
         }
@@ -1188,6 +1475,8 @@ final class InfraCanvasNSView: NSView {
         menu.addItem(.separator())
         menu.addItem(actionItem(boardStore.hasMultipleSelectedNodes ? "Duplicate Selection" : "Duplicate", action: #selector(duplicateFromMenu), imageName: "plus.square.on.square"))
         menu.addItem(actionItem(boardStore.hasMultipleSelectedNodes ? "Copy Selection" : "Copy", action: #selector(copyFromMenu), imageName: "doc.on.doc", enabled: boardStore.canCopySelection))
+        menu.addItem(actionItem("Copy as PNG", action: #selector(copyAsPNGFromMenu), imageName: "photo", enabled: boardStore.canCopySelection))
+        menu.addItem(actionItem("Copy as SVG", action: #selector(copyAsSVGFromMenu), imageName: "chevron.left.forwardslash.chevron.right", enabled: boardStore.canCopySelection))
         menu.addItem(actionItem(boardStore.hasMultipleSelectedNodes ? "Cut Selection" : "Cut", action: #selector(cutFromMenu), imageName: "scissors", enabled: boardStore.canCopySelection))
         menu.addItem(actionItem("Paste", action: #selector(pasteFromMenu), imageName: "doc.on.clipboard", enabled: boardStore.canPasteSelection))
 
@@ -1200,7 +1489,11 @@ final class InfraCanvasNSView: NSView {
         menu.addItem(.separator())
 
         addColorItems(to: menu)
+        addShapeItems(to: menu, node: node)
         addSymbolItems(to: menu, node: node)
+        menu.addItem(.separator())
+        menu.addItem(actionItem(node.isLocked ? "Unlock" : "Lock", action: #selector(toggleLockFromMenu), imageName: node.isLocked ? "lock.open" : "lock"))
+        menu.addItem(actionItem("Hide", action: #selector(hideFromMenu), imageName: "eye.slash"))
         menu.addItem(.separator())
 
         if boardStore.canUngroupSelection {
@@ -1226,11 +1519,8 @@ final class InfraCanvasNSView: NSView {
             imageName: edge?.showsLabel == false ? "text.badge.plus" : "text.badge.minus"
         ))
         menu.addItem(actionItem("Toggle Arrow", action: #selector(toggleArrowFromMenu), imageName: "arrow.right"))
-        menu.addItem(actionItem(
-            edge?.style == .orthogonal ? "Use Straight Connector" : "Use Elbow Connector",
-            action: #selector(toggleConnectorStyleFromMenu),
-            imageName: edge?.style == .orthogonal ? ConnectorStyle.straight.symbolName : ConnectorStyle.orthogonal.symbolName
-        ))
+        menu.addItem(actionItem("Reverse Direction", action: #selector(reverseConnectorFromMenu), imageName: "arrow.left.arrow.right"))
+        addConnectorStyleItems(to: menu, edge: edge)
         if edge?.style == .orthogonal {
             menu.addItem(.separator())
             menu.addItem(actionItem("Add Bend Here", action: #selector(addManualBendFromMenu), imageName: "plus"))
@@ -1260,12 +1550,16 @@ final class InfraCanvasNSView: NSView {
         }
 
         menu.addItem(.separator())
+        menu.addItem(actionItem("Copy Board as PNG", action: #selector(copyBoardAsPNGFromMenu), imageName: "photo", enabled: !boardStore.board.nodes.isEmpty))
+        menu.addItem(actionItem("Copy Board as SVG", action: #selector(copyBoardAsSVGFromMenu), imageName: "chevron.left.forwardslash.chevron.right", enabled: !boardStore.board.nodes.isEmpty))
+        menu.addItem(.separator())
         menu.addItem(actionItem(
             boardStore.board.backgroundStyle == .grid ? "Use Solid Background" : "Use Grid Background",
             action: #selector(toggleBackgroundFromMenu),
             imageName: boardStore.board.backgroundStyle == .grid ? "square" : "square.grid.3x3"
         ))
-        menu.addItem(actionItem("Reset View", action: #selector(resetViewFromMenu), imageName: "arrow.up.left.and.down.right.magnifyingglass"))
+        menu.addItem(actionItem("Zoom to Fit", action: #selector(zoomToFitFromMenu), imageName: "arrow.up.left.and.down.right.magnifyingglass", enabled: !boardStore.board.nodes.isEmpty))
+        menu.addItem(actionItem("Reset View", action: #selector(resetViewFromMenu), imageName: "1.magnifyingglass"))
         return menu
     }
 
@@ -1320,6 +1614,36 @@ final class InfraCanvasNSView: NSView {
         colorItem.image = SymbolCatalog.image(named: "paintpalette")
         menu.addItem(colorItem)
         menu.setSubmenu(colorMenu, for: colorItem)
+    }
+
+    private func addShapeItems(to menu: NSMenu, node: DiagramNode) {
+        let shapeMenu = NSMenu()
+        for shape in NodeShape.allCases {
+            let item = actionItem(shape.title, action: #selector(setShapeFromMenu), imageName: shape.symbolName)
+            item.representedObject = shape.rawValue
+            item.state = node.shape == shape ? .on : .off
+            shapeMenu.addItem(item)
+        }
+
+        let shapeItem = NSMenuItem(title: "Shape", action: nil, keyEquivalent: "")
+        shapeItem.image = SymbolCatalog.image(named: node.shape.symbolName)
+        menu.addItem(shapeItem)
+        menu.setSubmenu(shapeMenu, for: shapeItem)
+    }
+
+    private func addConnectorStyleItems(to menu: NSMenu, edge: DiagramEdge?) {
+        let styleMenu = NSMenu()
+        for style in ConnectorStyle.allCases {
+            let item = actionItem(style.title, action: #selector(setConnectorStyleFromMenu), imageName: style.symbolName)
+            item.representedObject = style.rawValue
+            item.state = edge?.style == style ? .on : .off
+            styleMenu.addItem(item)
+        }
+
+        let styleItem = NSMenuItem(title: "Style", action: nil, keyEquivalent: "")
+        styleItem.image = SymbolCatalog.image(named: edge?.style.symbolName ?? ConnectorStyle.orthogonal.symbolName)
+        menu.addItem(styleItem)
+        menu.setSubmenu(styleMenu, for: styleItem)
     }
 
     private func addSymbolItems(to menu: NSMenu, node: DiagramNode) {
@@ -1444,6 +1768,27 @@ final class InfraCanvasNSView: NSView {
         needsDisplay = true
     }
 
+    @objc private func copyAsPNGFromMenu() {
+        boardStore.copyAsPNG(selectionOnly: !boardStore.selectedNodeIDs.isEmpty)
+    }
+
+    @objc private func copyAsSVGFromMenu() {
+        boardStore.copyAsSVG(selectionOnly: !boardStore.selectedNodeIDs.isEmpty)
+    }
+
+    @objc private func copyBoardAsPNGFromMenu() {
+        boardStore.copyAsPNG(selectionOnly: false)
+    }
+
+    @objc private func copyBoardAsSVGFromMenu() {
+        boardStore.copyAsSVG(selectionOnly: false)
+    }
+
+    @objc private func zoomToFitFromMenu() {
+        boardStore.zoomToFit(viewportSize: bounds.size)
+        needsDisplay = true
+    }
+
     @objc private func cutFromMenu() {
         boardStore.cutSelection()
         needsDisplay = true
@@ -1473,6 +1818,54 @@ final class InfraCanvasNSView: NSView {
 
     @objc private func toggleBackgroundFromMenu() {
         boardStore.toggleBackgroundStyle()
+        needsDisplay = true
+    }
+
+    @objc private func toggleLockFromMenu() {
+        if boardStore.hasMultipleSelectedNodes {
+            let shouldLock = boardStore.selectedNodes.contains { !$0.isLocked }
+            boardStore.setLocked(shouldLock, for: boardStore.selectedNodeIDs)
+        } else if let contextNodeID {
+            boardStore.toggleLock(for: contextNodeID)
+        }
+        needsDisplay = true
+    }
+
+    @objc private func hideFromMenu() {
+        if boardStore.hasMultipleSelectedNodes {
+            boardStore.setHidden(true, for: boardStore.selectedNodeIDs)
+        } else if let contextNodeID {
+            boardStore.setHidden(true, for: [contextNodeID])
+        }
+        needsDisplay = true
+    }
+
+    @objc private func setShapeFromMenu(_ sender: NSMenuItem) {
+        guard let rawValue = sender.representedObject as? String,
+              let shape = NodeShape(rawValue: rawValue) else {
+            return
+        }
+        if boardStore.hasMultipleSelectedNodes || boardStore.selectedGroup != nil {
+            boardStore.updateSelectedNodes(shape: shape)
+        } else if let contextNodeID {
+            boardStore.updateNode(contextNodeID, shape: shape)
+        }
+        needsDisplay = true
+    }
+
+    @objc private func setConnectorStyleFromMenu(_ sender: NSMenuItem) {
+        guard let contextEdgeID,
+              let rawValue = sender.representedObject as? String,
+              let style = ConnectorStyle(rawValue: rawValue) else {
+            return
+        }
+        boardStore.updateEdge(contextEdgeID, style: style)
+        needsDisplay = true
+    }
+
+    @objc private func reverseConnectorFromMenu() {
+        guard let contextEdgeID else { return }
+        boardStore.reverseEdge(contextEdgeID)
         needsDisplay = true
     }
 
@@ -1534,14 +1927,14 @@ final class InfraCanvasNSView: NSView {
               let edge = boardStore.board.edges.first(where: { $0.id == edgeID }),
               edge.style == .orthogonal,
               let location = contextCanvasPoint,
-              let route = connectorPath(for: edge),
+              let route = boardStore.routeCache.route(for: edgeID, in: boardStore.board),
               let source = boardStore.board.nodes.first(where: { $0.id == edge.sourceNodeID }),
               let target = boardStore.board.nodes.first(where: { $0.id == edge.targetNodeID }) else {
             return
         }
 
-        let sourceSide = edge.manualRoute?.sourceSide ?? anchorSide(for: route.start, in: screenRect(for: source))
-        let targetSide = edge.manualRoute?.targetSide ?? anchorSide(for: route.end, in: screenRect(for: target))
+        let sourceSide = edge.manualRoute?.sourceSide ?? anchorSide(for: route.start, in: worldRect(for: source))
+        let targetSide = edge.manualRoute?.targetSide ?? anchorSide(for: route.end, in: worldRect(for: target))
         var manualRoute = edge.manualRoute ?? ManualConnectorRoute(
             sourceSide: sourceSide,
             targetSide: targetSide,
@@ -1690,12 +2083,83 @@ final class InfraCanvasNSView: NSView {
     }
 }
 
+private enum InlineEditTarget {
+    case nodeTitle(DiagramNode.ID)
+    case nodeSubtitle(DiagramNode.ID)
+    case edgeLabel(DiagramEdge.ID)
+}
+
+private struct MinimapMetrics {
+    var panelRect: CGRect
+    var worldBounds: CGRect
+    var scale: CGFloat
+    var contentOrigin: CGPoint
+
+    func mapPoint(_ point: CGPoint) -> CGPoint {
+        CGPoint(
+            x: contentOrigin.x + (point.x - worldBounds.minX) * scale,
+            y: contentOrigin.y + (point.y - worldBounds.minY) * scale
+        )
+    }
+
+    func mapRect(_ worldRect: CGRect) -> CGRect {
+        let origin = mapPoint(worldRect.origin)
+        return CGRect(x: origin.x, y: origin.y, width: worldRect.width * scale, height: worldRect.height * scale)
+    }
+
+    func worldPoint(for screenPoint: CGPoint) -> CGPoint {
+        CGPoint(
+            x: worldBounds.minX + (screenPoint.x - contentOrigin.x) / scale,
+            y: worldBounds.minY + (screenPoint.y - contentOrigin.y) / scale
+        )
+    }
+}
+
 private enum DragState {
+    case minimap
     case node(id: DiagramNode.ID, startPoint: CGPoint, movingIDs: Set<DiagramNode.ID>, originalPositions: [DiagramNode.ID: CGPoint], hasRegisteredUndo: Bool)
-    case resize(id: DiagramNode.ID, startPoint: CGPoint, originalSize: CGSize, hasRegisteredUndo: Bool)
+    case resize(id: DiagramNode.ID, handle: ResizeHandle, startPoint: CGPoint, originalRect: CGRect, hasRegisteredUndo: Bool)
+    case connectPort(sourceNodeID: DiagramNode.ID, sourceSide: ConnectorAnchorSide, currentWorldPoint: CGPoint, targetNodeID: DiagramNode.ID?, targetSide: ConnectorAnchorSide?)
     case connectorWaypoint(edgeID: DiagramEdge.ID, index: Int, hasRegisteredUndo: Bool)
     case canvas(lastPoint: CGPoint)
     case marquee(origin: CGPoint, current: CGPoint, initialSelection: Set<DiagramNode.ID>)
+}
+
+@MainActor
+private enum DiagonalResizeCursors {
+    static let nwse = makeDiagonalCursor(nwToSe: true)
+    static let nesw = makeDiagonalCursor(nwToSe: false)
+
+    private static func makeDiagonalCursor(nwToSe: Bool) -> NSCursor {
+        let size = NSSize(width: 18, height: 18)
+        let image = NSImage(size: size, flipped: false) { rect in
+            guard let context = NSGraphicsContext.current?.cgContext else { return false }
+            context.translateBy(x: rect.midX, y: rect.midY)
+            context.rotate(by: nwToSe ? -.pi / 4 : .pi / 4)
+
+            let shaft = NSBezierPath()
+            shaft.move(to: CGPoint(x: -6, y: 0))
+            shaft.line(to: CGPoint(x: 6, y: 0))
+            shaft.move(to: CGPoint(x: -3.5, y: 2.5))
+            shaft.line(to: CGPoint(x: -6.5, y: 0))
+            shaft.line(to: CGPoint(x: -3.5, y: -2.5))
+            shaft.move(to: CGPoint(x: 3.5, y: 2.5))
+            shaft.line(to: CGPoint(x: 6.5, y: 0))
+            shaft.line(to: CGPoint(x: 3.5, y: -2.5))
+
+            NSColor.white.setStroke()
+            shaft.lineWidth = 3.2
+            shaft.lineCapStyle = .round
+            shaft.lineJoinStyle = .round
+            shaft.stroke()
+
+            NSColor.black.setStroke()
+            shaft.lineWidth = 1.4
+            shaft.stroke()
+            return true
+        }
+        return NSCursor(image: image, hotSpot: NSPoint(x: 9, y: 9))
+    }
 }
 
 private extension CGRect {

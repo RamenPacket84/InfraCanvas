@@ -18,13 +18,30 @@ struct ContentView: View {
             InfraToolbar()
         }
         .background {
-            WindowCloseGuard {
-                boardStore.confirmDiscardingUnsavedChangesIfNeeded()
-            }
+            WindowCloseGuard(
+                isDocumentEdited: boardStore.isDirty,
+                representedURL: boardStore.fileURL,
+                shouldClose: {
+                    boardStore.confirmDiscardingUnsavedChangesIfNeeded()
+                },
+                onTextInputFocusChanged: { isEditingText in
+                    if boardStore.isTextInputFocused != isEditingText {
+                        boardStore.isTextInputFocused = isEditingText
+                    }
+                }
+            )
             .frame(width: 0, height: 0)
         }
         .onAppear {
             boardStore.validateSymbolAvailabilityIfNeeded()
+        }
+        .sheet(isPresented: $boardStore.isShowingTemplateGallery) {
+            TemplateGallerySheet()
+                .environmentObject(boardStore)
+        }
+        .sheet(isPresented: $boardStore.isShowingMermaidImport) {
+            MermaidImportSheet()
+                .environmentObject(boardStore)
         }
     }
 }

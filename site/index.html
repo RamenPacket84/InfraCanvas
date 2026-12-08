@@ -15,7 +15,7 @@
     <meta property="og:title" content="InfraCanvas — Open-source macOS diagramming" />
     <meta
       property="og:description"
-      content="Local-first macOS diagramming with 220+ templates, typed connectors, grouping, mini-map navigation, and PNG/PDF export. Signed, notarized, and MIT licensed."
+      content="Local-first macOS diagramming with rich shapes, VPC zones, smart connectors, multi-page boards, Mermaid interop, and PNG/PDF/SVG export. Signed, notarized, and MIT licensed."
     />
     <meta property="og:url" content="https://infra-canvas.com/" />
     <meta
@@ -51,13 +51,13 @@
         "@context": "https://schema.org",
         "@type": "SoftwareApplication",
         "name": "InfraCanvas",
-        "softwareVersion": "0.2.2",
+        "softwareVersion": "0.3.0",
         "operatingSystem": "macOS 14.0+",
         "applicationCategory": "DeveloperApplication",
         "license": "https://github.com/RamenPacket84/InfraCanvas/blob/main/LICENSE",
         "description": "Local-first, open-source macOS canvas for mapping infrastructure, networks, systems, dependencies, and connected ideas.",
         "url": "https://infra-canvas.com/",
-        "downloadUrl": "https://github.com/RamenPacket84/InfraCanvas/releases/download/v0.2.2/InfraCanvas-0.2.2.dmg",
+        "downloadUrl": "https://github.com/RamenPacket84/InfraCanvas/releases/download/v0.3.0/InfraCanvas-0.3.0.dmg",
         "image": "https://infra-canvas.com/assets/screenshot1.png",
         "author": {
           "@type": "Person",
@@ -81,11 +81,12 @@
         <nav class="site-nav" aria-label="Primary navigation">
           <a href="#gallery">Screens</a>
           <a href="#capabilities">Capabilities</a>
+          <a href="#compare">Why Native</a>
           <a href="#requirements">Requirements</a>
           <a href="https://github.com/RamenPacket84/InfraCanvas/wiki" target="_blank" rel="noopener noreferrer">Docs ↗</a>
           <a
             class="nav-download"
-            href="https://github.com/RamenPacket84/InfraCanvas/releases/download/v0.2.2/InfraCanvas-0.2.2.dmg"
+            href="https://github.com/RamenPacket84/InfraCanvas/releases/download/v0.3.0/InfraCanvas-0.3.0.dmg"
           >
             Download
           </a>
@@ -99,23 +100,23 @@
         <div class="container hero-inner">
           <div class="hero-copy">
             <p class="eyebrow">
-              <span>v0.2.2</span>
+              <span>v0.3.0</span>
               <span aria-hidden="true">·</span>
               <span>Open-source macOS diagramming</span>
             </p>
             <h1 id="hero-title">Map systems clearly, locally on macOS.</h1>
             <p class="summary">
-              InfraCanvas is a native, local-first macOS canvas for sketching
-              infrastructure, networks, cloud architectures, dependencies, and
-              connected ideas—without cloud accounts, subscriptions, or browser
-              bloat.
+              InfraCanvas is a native, local-first macOS diagramming app for
+              cloud architectures, network topologies, workflows, and system
+              design—with rich shapes, visual zones, smart routing, Mermaid
+              interop, and zero cloud accounts or subscriptions.
             </p>
             <div class="actions">
               <a
                 class="button primary"
-                href="https://github.com/RamenPacket84/InfraCanvas/releases/download/v0.2.2/InfraCanvas-0.2.2.dmg"
+                href="https://github.com/RamenPacket84/InfraCanvas/releases/download/v0.3.0/InfraCanvas-0.3.0.dmg"
               >
-                Download v0.2.2 for macOS
+                Download for macOS (.dmg)
               </a>
               <a
                 class="button"
@@ -127,16 +128,15 @@
               </a>
             </div>
             <p class="release-note">
-              <a href="https://github.com/RamenPacket84/InfraCanvas/releases/tag/v0.2.2" target="_blank" rel="noopener noreferrer">Release 0.2.2</a>
-              adds a new app icon, separate boards per window, and smoother undo
-              while editing in the Inspector.
+              Signed, Apple-notarized, and MIT licensed. View
+              <a href="https://github.com/RamenPacket84/InfraCanvas/releases" target="_blank" rel="noopener noreferrer">all releases &amp; changelog</a>.
             </p>
           </div>
 
           <dl class="release-card" aria-label="Release details">
             <div>
               <dt>Version</dt>
-              <dd>0.2.2</dd>
+              <dd>0.3.0</dd>
             </div>
             <div>
               <dt>Templates</dt>
@@ -307,62 +307,109 @@
 
           <div class="cap-grid">
             <article class="cap-card">
-              <p class="label">01 · Catalog</p>
-              <h3>220+ built-in templates</h3>
+              <p class="label">01 · Visual Primitives</p>
+              <h3>Shapes, zones &amp; 220+ templates</h3>
               <p>
-                Search and drop categorized building blocks for devices,
-                networks, cloud services, data stores, identity, boundaries,
-                risks, milestones, and decision records.
+                Drag cards, cylinders, decision diamonds, pills, callouts,
+                borderless labels, and persistent VPC/subnet zones onto the
+                canvas—with accent bars, tinted/solid fills, shadows, and a
+                searchable SF Symbol picker.
               </p>
             </article>
 
             <article class="cap-card">
-              <p class="label">02 · Connectors</p>
-              <h3>Typed links &amp; clean routing</h3>
+              <p class="label">02 · Smart Routing</p>
+              <h3>Curved, elbow &amp; jumped connectors</h3>
               <p>
-                Connect nodes with straight or elbow paths, custom bend points,
-                labels, directional arrows, and link types for Ethernet, Wi-Fi,
-                VPN, fiber, power, and dependency paths.
+                Wire directly from hover ports with straight, curved Bezier, or
+                obstacle-avoiding rounded-elbow connectors—complete with line
+                jumps, custom start/end caps, wrapped labels, and typed link
+                styles.
               </p>
             </article>
 
             <article class="cap-card">
-              <p class="label">03 · Precision</p>
-              <h3>Inspector, groups &amp; mini-map</h3>
+              <p class="label">03 · Canvas Craft</p>
+              <h3>Direct editing &amp; precision tools</h3>
               <p>
-                Group related components, snap and align cleanly with Arrange
-                controls, customize SF Symbols, color tints, and notes, and pan
-                large boards using the live mini-map.
+                Double-click any title or connector label to edit inline, resize
+                from 8 anchor handles, snap cleanly with smart alignment guides,
+                auto-layout messy graphs, and navigate via the interactive
+                mini-map.
               </p>
             </article>
 
             <article class="cap-card">
-              <p class="label">04 · Local files</p>
-              <h3>Portable boards &amp; exports</h3>
+              <p class="label">04 · Scale &amp; Structure</p>
+              <h3>Multi-page boards, Outline &amp; Shape Data</h3>
               <p>
-                Save diagrams locally as <code>.infracanvas</code> files that
-                stay on your Mac and drop cleanly into Git, then export crisp
-                PNG or PDF snapshots for tickets, RFCs, and docs.
+                Organize complex systems across multiple pages in one
+                <code>.infracanvas</code> file, lock or hide layers from the
+                Outline sidebar, attach key-value Shape Data (IPs, owners,
+                links), and jump anywhere with <code>⌘F</code>.
               </p>
             </article>
 
             <article class="cap-card">
-              <p class="label">05 · Native Mac</p>
-              <h3>Fast, quiet, zero cloud lock-in</h3>
+              <p class="label">05 · Export &amp; Interop</p>
+              <h3>PNG, PDF, SVG &amp; Mermaid</h3>
               <p>
-                Built natively for macOS with separate boards per window, tab
-                support, dark mode, smooth undo, and zero accounts, telemetry,
-                or web-wrapper overhead.
+                Export Light, Dark, or transparent PNG, PDF, and crisp vector
+                SVG snapshots—or copy straight to your clipboard for RFCs,
+                Notion, and Slack. Import and export Mermaid flowcharts cleanly.
               </p>
             </article>
 
             <article class="cap-card">
-              <p class="label">06 · Open source</p>
-              <h3>MIT licensed &amp; notarized</h3>
+              <p class="label">06 · Native &amp; Open</p>
+              <h3>Fast AppKit canvas, zero lock-in</h3>
               <p>
-                Every downloadable DMG is signed with an Apple Developer ID
-                certificate and notarized by Apple—while the complete source
-                code, wiki, and roadmap live openly on GitHub.
+                Built natively in Swift and AppKit for macOS with starter
+                templates, Git-friendly JSON files, Apple Developer ID signing
+                and notarization, and zero accounts or subscription fees.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="compare" aria-labelledby="compare-title">
+        <div class="container">
+          <div class="section-head">
+            <div>
+              <p class="label">Why InfraCanvas</p>
+              <h2 id="compare-title">Visio-class structure without SaaS drag.</h2>
+            </div>
+            <p class="section-intro">
+              Built for engineers, architects, and IT teams who want a fast,
+              dependable macOS diagramming tool that lives beside their code and
+              documentation.
+            </p>
+          </div>
+
+          <div class="compare-grid">
+            <article class="compare-card">
+              <h3>Native macOS Speed</h3>
+              <p>
+                CoreGraphics + AppKit rendering with cached world-space routing
+                delivers crisp 120Hz panning and zooming—no Electron memory
+                footprint or sluggish browser tabs.
+              </p>
+            </article>
+            <article class="compare-card">
+              <h3>Git &amp; Docs Friendly</h3>
+              <p>
+                Boards save as deterministic, pretty-printed JSON
+                <code>.infracanvas</code> files, export to vector SVG/PDF/PNG,
+                and round-trip Mermaid flowcharts directly in your repo.
+              </p>
+            </article>
+            <article class="compare-card">
+              <h3>Own Your Diagrams Forever</h3>
+              <p>
+                100% local-first and MIT licensed. No per-seat cloud renewals,
+                no mandatory sign-in walls, and no sensitive topology diagrams
+                uploaded to third-party servers.
               </p>
             </article>
           </div>
@@ -378,10 +425,10 @@
               <li>macOS 14.0 (Sonoma) or later</li>
               <li>Native macOS app—no separate SF Symbols installation required</li>
               <li>Automatic fallback icons whenever a system symbol is unavailable</li>
-              <li>Separate boards per window with smooth Inspector undo in v0.2.2</li>
+              <li>Rich shapes, VPC zones, multi-page boards, Mermaid interop, and SVG export in v0.3.0</li>
             </ul>
             <div class="text-links">
-              <a href="https://github.com/RamenPacket84/InfraCanvas/releases/tag/v0.2.2" target="_blank" rel="noopener noreferrer">v0.2.2 release notes ↗</a>
+              <a href="https://github.com/RamenPacket84/InfraCanvas/releases/tag/v0.3.0" target="_blank" rel="noopener noreferrer">v0.3.0 release notes ↗</a>
               <a href="https://github.com/RamenPacket84/InfraCanvas/releases" target="_blank" rel="noopener noreferrer">All releases ↗</a>
             </div>
           </div>
@@ -422,9 +469,9 @@
             <div class="actions">
               <a
                 class="button primary"
-                href="https://github.com/RamenPacket84/InfraCanvas/releases/download/v0.2.2/InfraCanvas-0.2.2.dmg"
+                href="https://github.com/RamenPacket84/InfraCanvas/releases/download/v0.3.0/InfraCanvas-0.3.0.dmg"
               >
-                Download v0.2.2 (.dmg)
+                Download v0.3.0 (.dmg)
               </a>
               <a
                 class="button"

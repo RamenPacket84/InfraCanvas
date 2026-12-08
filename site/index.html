@@ -20,13 +20,13 @@
     <meta property="og:url" content="https://infra-canvas.com/" />
     <meta
       property="og:image"
-      content="https://infra-canvas.com/assets/screenshot1.png"
+      content="https://infra-canvas.com/assets/cloud-web-architecture.png"
     />
     <meta property="og:image:width" content="1600" />
-    <meta property="og:image:height" content="938" />
+    <meta property="og:image:height" content="950" />
     <meta
       property="og:image:alt"
-      content="InfraCanvas macOS app displaying a system diagram of Clearbrook Water Works with grouped components, labeled connectors, and mini-map"
+      content="InfraCanvas macOS app displaying a multi-page Cloud Web Architecture diagram with VPC and subnet zones, database cylinder, curved and elbow connectors, dot grid, and mini-map"
     />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="InfraCanvas — Open-source macOS diagramming" />
@@ -36,7 +36,7 @@
     />
     <meta
       name="twitter:image"
-      content="https://infra-canvas.com/assets/screenshot1.png"
+      content="https://infra-canvas.com/assets/cloud-web-architecture.png"
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -58,7 +58,7 @@
         "description": "Local-first, open-source macOS canvas for mapping infrastructure, networks, systems, dependencies, and connected ideas.",
         "url": "https://infra-canvas.com/",
         "downloadUrl": "https://github.com/RamenPacket84/InfraCanvas/releases/download/v0.3.0/InfraCanvas-0.3.0.dmg",
-        "image": "https://infra-canvas.com/assets/screenshot1.png",
+        "image": "https://infra-canvas.com/assets/cloud-web-architecture.png",
         "author": {
           "@type": "Person",
           "name": "Andrew Bacon",
@@ -66,8 +66,8 @@
         }
       }
     </script>
-    <link rel="stylesheet" href="styles.css?v=20261206-1" />
-    <script src="lightbox.js?v=20261206-1" defer></script>
+    <link rel="stylesheet" href="styles.css?v=20261208-2" />
+    <script src="lightbox.js?v=20261208-2" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -75,7 +75,10 @@
     <header class="site-header">
       <div class="header-inner">
         <a class="brand" href="#top" aria-label="InfraCanvas home">
-          <img src="assets/infracanvas-icon.png" alt="" width="36" height="36" />
+          <picture>
+            <source type="image/webp" srcset="assets/infracanvas-icon.webp" />
+            <img src="assets/infracanvas-icon.png" alt="" width="34" height="34" />
+          </picture>
           <span>InfraCanvas</span>
         </a>
         <nav class="site-nav" aria-label="Primary navigation">
@@ -98,39 +101,56 @@
       <section class="hero" id="top" aria-labelledby="hero-title">
         <div class="hero-grid-bg" aria-hidden="true"></div>
         <div class="container hero-inner">
-          <div class="hero-copy">
-            <p class="eyebrow">
-              <span>v0.3.0</span>
-              <span aria-hidden="true">·</span>
-              <span>Open-source macOS diagramming</span>
-            </p>
-            <h1 id="hero-title">Map systems clearly, locally on macOS.</h1>
-            <p class="summary">
-              InfraCanvas is a native, local-first macOS diagramming app for
-              cloud architectures, network topologies, workflows, and system
-              design—with rich shapes, visual zones, smart routing, Mermaid
-              interop, and zero cloud accounts or subscriptions.
-            </p>
-            <div class="actions">
-              <a
-                class="button primary"
-                href="https://github.com/RamenPacket84/InfraCanvas/releases/download/v0.3.0/InfraCanvas-0.3.0.dmg"
-              >
-                Download for macOS (.dmg)
-              </a>
-              <a
-                class="button"
-                href="https://github.com/RamenPacket84/InfraCanvas"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Source on GitHub ↗
-              </a>
+          <div class="hero-top">
+            <div class="hero-copy">
+              <p class="eyebrow">
+                <span>v0.3.0</span>
+                <span aria-hidden="true">·</span>
+                <span>Open-source macOS diagramming</span>
+              </p>
+              <h1 id="hero-title">Map systems clearly, locally on macOS.</h1>
+              <p class="summary">
+                InfraCanvas is a native, local-first macOS diagramming app for
+                cloud architectures, network topologies, workflows, and system
+                design—with rich shapes, visual zones, smart routing, Mermaid
+                interop, and zero cloud accounts or subscriptions.
+              </p>
+              <div class="actions">
+                <a
+                  class="button primary"
+                  href="https://github.com/RamenPacket84/InfraCanvas/releases/download/v0.3.0/InfraCanvas-0.3.0.dmg"
+                >
+                  Download for macOS (.dmg)
+                </a>
+                <a
+                  class="button"
+                  href="https://github.com/RamenPacket84/InfraCanvas"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Source on GitHub ↗
+                </a>
+              </div>
+              <p class="release-note">
+                Signed, Apple-notarized, and MIT licensed. View
+                <a href="https://github.com/RamenPacket84/InfraCanvas/releases" target="_blank" rel="noopener noreferrer">all releases &amp; changelog</a>.
+              </p>
             </div>
-            <p class="release-note">
-              Signed, Apple-notarized, and MIT licensed. View
-              <a href="https://github.com/RamenPacket84/InfraCanvas/releases" target="_blank" rel="noopener noreferrer">all releases &amp; changelog</a>.
-            </p>
+
+            <div class="hero-icon-wrap" aria-hidden="true">
+              <div class="hero-icon-glow"></div>
+              <picture class="hero-icon-frame">
+                <source type="image/webp" srcset="assets/infracanvas-icon.webp" />
+                <img
+                  src="assets/infracanvas-icon.png"
+                  alt=""
+                  width="176"
+                  height="176"
+                  fetchpriority="high"
+                  decoding="async"
+                />
+              </picture>
+            </div>
           </div>
 
           <dl class="release-card" aria-label="Release details">
@@ -157,7 +177,7 @@
           <div class="stage-frame">
             <div class="stage-toolbar">
               <span class="stage-caption" id="stage-caption">
-                <strong>Clearbrook Water Works</strong> — Grouped components, labeled connectors, alignment tools, and mini-map
+                <strong>Cloud Web Architecture</strong> — Multi-page VPC &amp; subnet zones, rich shapes, line jumps, dot grid, and mini-map
               </span>
               <button type="button" class="stage-expand" id="stage-expand">
                 Inspect full size ↗
@@ -167,19 +187,19 @@
             <a
               class="stage-trigger"
               id="stage-trigger"
-              href="assets/screenshot1.png"
+              href="assets/cloud-web-architecture.png"
               data-index="0"
               aria-haspopup="dialog"
-              aria-label="Open full-size screenshot: Clearbrook Water Works"
+              aria-label="Open full-size screenshot: Cloud Web Architecture"
             >
               <picture id="stage-picture">
-                <source id="stage-source" type="image/webp" srcset="assets/screenshot1.webp" />
+                <source id="stage-source" type="image/webp" srcset="assets/cloud-web-architecture.webp" />
                 <img
                   id="stage-image"
-                  src="assets/screenshot1.png"
-                  alt="Sample InfraCanvas board of a fictional Clearbrook Water Works treatment plant, with grouped source-water components, Inspector arrange tools, and mini-map"
+                  src="assets/cloud-web-architecture.png"
+                  alt="InfraCanvas showing a multi-page Cloud Web Architecture diagram with VPC and Private Data Subnet zones, database cylinder, curved and elbow connectors with line jumps, dot grid, and mini-map"
                   width="1600"
-                  height="938"
+                  height="950"
                   fetchpriority="high"
                   decoding="async"
                 />
@@ -195,21 +215,21 @@
               aria-selected="true"
               tabindex="0"
               data-slide="0"
-              data-src="assets/screenshot1.png"
-              data-webp="assets/screenshot1.webp"
+              data-src="assets/cloud-web-architecture.png"
+              data-webp="assets/cloud-web-architecture.webp"
               data-width="1600"
-              data-height="938"
-              data-title="Clearbrook Water Works"
-              data-desc="Grouped components, labeled connectors, alignment tools, and mini-map"
-              data-alt="Sample InfraCanvas board of a fictional Clearbrook Water Works treatment plant, with grouped source-water components, Inspector arrange tools, and mini-map"
+              data-height="950"
+              data-title="Cloud Web Architecture"
+              data-desc="Multi-page VPC &amp; subnet zones, rich shapes, line jumps, dot grid, and mini-map"
+              data-alt="InfraCanvas showing a multi-page Cloud Web Architecture diagram with VPC and Private Data Subnet zones, database cylinder, curved and elbow connectors with line jumps, dot grid, and mini-map"
             >
               <picture>
-                <source type="image/webp" srcset="assets/screenshot1.webp" />
-                <img src="assets/screenshot1.png" alt="" width="1600" height="938" loading="lazy" decoding="async" />
+                <source type="image/webp" srcset="assets/cloud-web-architecture.webp" />
+                <img src="assets/cloud-web-architecture.png" alt="" width="1600" height="950" loading="lazy" decoding="async" />
               </picture>
               <span class="thumb-meta">
-                <strong>Clearbrook Water Works</strong>
-                <span>Groups &amp; mini-map</span>
+                <strong>Cloud Architecture</strong>
+                <span>VPC zones &amp; multi-page</span>
               </span>
             </button>
 
@@ -220,21 +240,21 @@
               aria-selected="false"
               tabindex="-1"
               data-slide="1"
-              data-src="assets/screenshot2.png"
-              data-webp="assets/screenshot2.webp"
+              data-src="assets/office-homelab-network.png"
+              data-webp="assets/office-homelab-network.webp"
               data-width="1600"
-              data-height="942"
-              data-title="macOS System Overview"
-              data-desc="Layered system diagram from hardware and Darwin through frameworks and apps"
-              data-alt="InfraCanvas showing a macOS system overview diagram from hardware through Darwin, frameworks, security, and apps"
+              data-height="949"
+              data-title="Office &amp; Homelab Network"
+              data-desc="Trusted LAN zone, typed Ethernet/Fiber/Wi-Fi links, Storage NAS cylinder, and live mini-map"
+              data-alt="InfraCanvas showing an Office and Homelab Network topology with a Trusted LAN zone, firewall, PoE switch, Wi-Fi 6E AP, and Storage NAS cylinder"
             >
               <picture>
-                <source type="image/webp" srcset="assets/screenshot2.webp" />
-                <img src="assets/screenshot2.png" alt="" width="1600" height="942" loading="lazy" decoding="async" />
+                <source type="image/webp" srcset="assets/office-homelab-network.webp" />
+                <img src="assets/office-homelab-network.png" alt="" width="1600" height="949" loading="lazy" decoding="async" />
               </picture>
               <span class="thumb-meta">
-                <strong>macOS System Overview</strong>
-                <span>Layered architecture</span>
+                <strong>Office &amp; Homelab</strong>
+                <span>Typed network links</span>
               </span>
             </button>
 
@@ -245,21 +265,21 @@
               aria-selected="false"
               tabindex="-1"
               data-slide="2"
-              data-src="assets/infracanvas-dark.png"
-              data-webp="assets/infracanvas-dark.webp"
+              data-src="assets/incident-response-flow.png"
+              data-webp="assets/incident-response-flow.webp"
               data-width="1600"
-              data-height="987"
-              data-title="Component Inspector"
-              data-desc="Edit component titles, notes, SF Symbols, color tints, and exact coordinates"
-              data-alt="InfraCanvas showing a home network diagram with the component context menu and Inspector panel open"
+              data-height="947"
+              data-title="Incident Response Flow"
+              data-desc="Start/end pills, severity decision diamond, runbook callout note, and escalation paths"
+              data-alt="InfraCanvas showing an Incident Response Flow diagram with start and end pills, a severity decision diamond, an SLA Reminder callout note, and escalation paths"
             >
               <picture>
-                <source type="image/webp" srcset="assets/infracanvas-dark.webp" />
-                <img src="assets/infracanvas-dark.png" alt="" width="1600" height="987" loading="lazy" decoding="async" />
+                <source type="image/webp" srcset="assets/incident-response-flow.webp" />
+                <img src="assets/incident-response-flow.png" alt="" width="1600" height="947" loading="lazy" decoding="async" />
               </picture>
               <span class="thumb-meta">
-                <strong>Component Inspector</strong>
-                <span>Symbols, tints &amp; notes</span>
+                <strong>Incident Response</strong>
+                <span>Diamonds &amp; callouts</span>
               </span>
             </button>
 
@@ -270,21 +290,46 @@
               aria-selected="false"
               tabindex="-1"
               data-slide="3"
-              data-src="assets/infracanvas-dark2.png"
-              data-webp="assets/infracanvas-dark2.webp"
+              data-src="assets/context-menu-inspector.png"
+              data-webp="assets/context-menu-inspector.webp"
               data-width="1600"
-              data-height="1002"
-              data-title="Connector Routing"
-              data-desc="Straight or elbow paths, typed links, bend points, and multi-tab boards"
-              data-alt="InfraCanvas with a connector context menu and routing Inspector open showing Wi-Fi and Ethernet elbow connectors"
+              data-height="945"
+              data-title="Context Menu &amp; Bulk Style"
+              data-desc="Multi-selection Bulk Style &amp; Arrange Inspector, Align/Distribute, Lock/Hide, and PNG/SVG copy"
+              data-alt="InfraCanvas showing a multi-selection context menu and Bulk Style Inspector with color swatches, shape/fill/border controls, and arrange tools"
             >
               <picture>
-                <source type="image/webp" srcset="assets/infracanvas-dark2.webp" />
-                <img src="assets/infracanvas-dark2.png" alt="" width="1600" height="1002" loading="lazy" decoding="async" />
+                <source type="image/webp" srcset="assets/context-menu-inspector.webp" />
+                <img src="assets/context-menu-inspector.png" alt="" width="1600" height="945" loading="lazy" decoding="async" />
               </picture>
               <span class="thumb-meta">
-                <strong>Connector Routing</strong>
-                <span>Elbow links &amp; bends</span>
+                <strong>Bulk Style &amp; Menu</strong>
+                <span>Align, shape &amp; copy</span>
+              </span>
+            </button>
+
+            <button
+              type="button"
+              class="thumb-btn"
+              role="tab"
+              aria-selected="false"
+              tabindex="-1"
+              data-slide="4"
+              data-src="assets/new-from-template.png"
+              data-webp="assets/new-from-template.webp"
+              data-width="1600"
+              data-height="945"
+              data-title="Starter Template Gallery"
+              data-desc="Launch from a blank infinite canvas or pre-built cloud, network, and workflow templates"
+              data-alt="InfraCanvas New from Template gallery sheet offering Blank Board, Cloud Web Architecture, Office and Homelab Network, Incident Response Flow, and Solution Architecture templates"
+            >
+              <picture>
+                <source type="image/webp" srcset="assets/new-from-template.webp" />
+                <img src="assets/new-from-template.png" alt="" width="1600" height="945" loading="lazy" decoding="async" />
+              </picture>
+              <span class="thumb-meta">
+                <strong>Starter Templates</strong>
+                <span>Instant board presets</span>
               </span>
             </button>
           </div>
@@ -456,7 +501,10 @@
         <div class="container">
           <div class="cta-card">
             <div class="cta-copy">
-              <img class="cta-icon" src="assets/infracanvas-icon.png" alt="" width="52" height="52" />
+              <picture class="cta-icon-wrap">
+                <source type="image/webp" srcset="assets/infracanvas-icon.webp" />
+                <img class="cta-icon" src="assets/infracanvas-icon.png" alt="" width="52" height="52" loading="lazy" decoding="async" />
+              </picture>
               <div>
                 <p class="label">Free &amp; open source</p>
                 <h2 id="cta-title">Start mapping your systems locally.</h2>
@@ -501,7 +549,7 @@
 
     <dialog class="lightbox" aria-labelledby="lightbox-caption">
       <div class="lightbox-bar">
-        <span class="lightbox-counter" id="lightbox-counter">1 / 4</span>
+        <span class="lightbox-counter" id="lightbox-counter">1 / 5</span>
         <span class="lightbox-title" id="lightbox-caption"></span>
         <div class="lightbox-controls">
           <button type="button" class="button compact" id="lightbox-prev" aria-label="Previous screenshot">← Prev</button>
@@ -512,7 +560,7 @@
       <div class="lightbox-body">
         <picture>
           <source id="lightbox-source" type="image/webp" />
-          <img id="lightbox-image" alt="" width="1600" height="938" />
+          <img id="lightbox-image" alt="" width="1600" height="950" />
         </picture>
       </div>
     </dialog>

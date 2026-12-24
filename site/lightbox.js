@@ -1,4 +1,33 @@
 (() => {
+  const menu = document.querySelector(".menu-toggle");
+  const nav = document.getElementById("site-nav");
+  const narrow = window.matchMedia("(max-width: 820px)");
+  const setMenu = (open) => {
+    menu.hidden = !narrow.matches;
+    menu.setAttribute("aria-expanded", String(open));
+    nav.hidden = narrow.matches && !open;
+  };
+  setMenu(false);
+  narrow.addEventListener("change", () => setMenu(false));
+  menu.addEventListener("click", () => setMenu(nav.hidden));
+  nav.addEventListener("click", (event) => {
+    if (event.target.closest("a")) setMenu(false);
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !nav.hidden && narrow.matches) {
+      setMenu(false);
+      menu.focus();
+    }
+  });
+  const header = menu.closest("header");
+  const closeOutside = (event) => {
+    if (!header.contains(event.target) && narrow.matches && !nav.hidden) setMenu(false);
+  };
+  document.addEventListener("click", closeOutside);
+  document.addEventListener("focusin", closeOutside);
+})();
+
+(() => {
   const thumbButtons = Array.from(document.querySelectorAll(".thumb-btn"));
   const stageTrigger = document.getElementById("stage-trigger");
   const stageSource = document.getElementById("stage-source");
@@ -91,15 +120,41 @@
     });
   });
 
+  const exampleSwitch = document.querySelector(".example-switch");
+  const choices = Array.from(exampleSwitch.querySelectorAll("button"));
+  const pictures = choices.map((btn) => document.getElementById(btn.getAttribute("aria-controls")));
+  const showExample = (index) => {
+    choices.forEach((btn, i) => {
+      btn.setAttribute("aria-pressed", String(index === i));
+      pictures[i].hidden = index !== i;
+    });
+  };
+  choices.forEach((button, i) => button.addEventListener("click", () => showExample(i)));
+  showExample(0);
+  exampleSwitch.hidden = false;
+
   if (!dialog || typeof dialog.showModal !== "function") {
     return;
   }
 
+  const examples = pictures.map((link, i) => {
+    const image = link.querySelector("img");
+    return {
+      src: link.href,
+      title: "ThreeTier · " + choices[i].textContent,
+      desc: image.alt,
+      alt: image.alt,
+      width: Number(image.getAttribute("width")),
+      height: Number(image.getAttribute("height")),
+    };
+  });
+
+  let collection = slides;
   let lightboxIndex = 0;
 
   const renderLightbox = (index) => {
-    const safeIndex = (index + slides.length) % slides.length;
-    const slide = slides[safeIndex];
+    const safeIndex = (index + collection.length) % collection.length;
+    const slide = collection[safeIndex];
     lightboxIndex = safeIndex;
 
     if (lightboxSource) {
@@ -119,14 +174,24 @@
       lightboxCaption.textContent = `${slide.title} — ${slide.desc}`;
     }
     if (lightboxCounter) {
-      lightboxCounter.textContent = `${safeIndex + 1} / ${slides.length}`;
+      lightboxCounter.textContent = `${safeIndex + 1} / ${collection.length}`;
     }
   };
 
-  const openLightbox = (index) => {
+  const openLightbox = (index, images = slides) => {
+    collection = images;
     renderLightbox(index);
     dialog.showModal();
   };
+
+  pictures.forEach((link, index) => {
+    link.setAttribute("aria-haspopup", "dialog");
+    link.addEventListener("click", (event) => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      openLightbox(index, examples);
+    });
+  });
 
   const clearLightbox = () => {
     if (lightboxSource) lightboxSource.removeAttribute("srcset");

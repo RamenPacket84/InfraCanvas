@@ -3,19 +3,19 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>InfraCanvas — Open-source macOS diagramming</title>
+    <title>InfraCanvas — Infrastructure diagrams for macOS</title>
     <meta
       name="description"
-      content="InfraCanvas is a local-first, open-source macOS diagramming app for mapping cloud architectures, networks, workflows, and systems—with rich shapes, smart routing, Mermaid interop, and Bring-Your-Own-AI support."
+      content="Draw infrastructure diagrams on your Mac. Import Terraform or Mermaid, edit AWS architecture offline, and export PNG, PDF or SVG. Free and open source."
     />
     <link rel="canonical" href="https://infra-canvas.com/" />
     <meta name="theme-color" content="#0b100e" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="InfraCanvas" />
-    <meta property="og:title" content="InfraCanvas — Open-source macOS diagramming" />
+    <meta property="og:title" content="InfraCanvas — Infrastructure diagrams for macOS" />
     <meta
       property="og:description"
-      content="Local-first macOS diagramming with rich shapes, VPC zones, smart connectors, multi-page boards, Mermaid interop, Bring-Your-Own-AI workflows, and PNG/PDF/SVG export. Signed, notarized, and MIT licensed."
+      content="Draw infrastructure diagrams on your Mac. Import Terraform or Mermaid, edit AWS architecture offline, and export PNG, PDF or SVG. Free and open source."
     />
     <meta property="og:url" content="https://infra-canvas.com/" />
     <meta
@@ -29,10 +29,10 @@
       content="InfraCanvas macOS app displaying a multi-page Cloud Web Architecture diagram with VPC and subnet zones, database cylinder, curved and elbow connectors, dot grid, and mini-map"
     />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="InfraCanvas — Open-source macOS diagramming" />
+    <meta name="twitter:title" content="InfraCanvas — Infrastructure diagrams for macOS" />
     <meta
       name="twitter:description"
-      content="Local-first, open-source macOS diagramming app with rich shapes, smart routing, Mermaid interop, and Bring-Your-Own-AI workflows."
+      content="Draw infrastructure diagrams on your Mac. Import Terraform or Mermaid, edit AWS architecture offline, and export PNG, PDF or SVG. Free and open source."
     />
     <meta
       name="twitter:image"
@@ -55,7 +55,7 @@
         "operatingSystem": "macOS 14.0+",
         "applicationCategory": "DeveloperApplication",
         "license": "https://github.com/RamenPacket84/InfraCanvas/blob/main/LICENSE",
-        "description": "Local-first, open-source macOS diagramming app for mapping cloud architectures, networks, workflows, and systems—with rich shapes, smart routing, Mermaid interop, and Bring-Your-Own-AI support.",
+        "description": "Draw infrastructure diagrams on your Mac. Import Terraform or Mermaid, edit AWS architecture offline, and export PNG, PDF or SVG. Free and open source.",
         "url": "https://infra-canvas.com/",
         "downloadUrl": "https://github.com/RamenPacket84/InfraCanvas/releases/download/v0.4.0/InfraCanvas-0.4.0.dmg",
         "image": "https://infra-canvas.com/assets/cloud-web-architecture.png",
@@ -66,8 +66,8 @@
         }
       }
     </script>
-    <link rel="stylesheet" href="styles.css?v=20261224-1" />
-    <script src="lightbox.js?v=20261224-1" defer></script>
+    <link rel="stylesheet" href="styles.css?v=20261224-2" />
+    <script src="lightbox.js?v=20261224-2" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -81,11 +81,13 @@
           </picture>
           <span>InfraCanvas</span>
         </a>
-        <nav class="site-nav" aria-label="Primary navigation">
-          <a href="#gallery">Screens</a>
-          <a href="#capabilities">Capabilities</a>
-          <a href="#ai">AI Workflow</a>
-          <a href="#compare">Why Native</a>
+        <button class="menu-toggle button compact" type="button" aria-expanded="false" aria-controls="site-nav" hidden>Menu</button>
+        <nav id="site-nav" class="site-nav" aria-label="Primary navigation">
+          <a href="#gallery">Gallery</a>
+          <a href="#terraform">Terraform</a>
+          <a href="#capabilities">Features</a>
+          <a href="#ai">AI guide</a>
+          <a href="#compare">Why native</a>
           <a href="https://github.com/RamenPacket84/InfraCanvas/wiki" target="_blank" rel="noopener noreferrer">Wiki ↗</a>
           <a
             class="nav-download"
@@ -103,18 +105,12 @@
         <div class="container hero-inner">
           <div class="hero-top">
             <div class="hero-copy">
-              <p class="eyebrow">
-                <span>v0.4.0</span>
-                <span aria-hidden="true">·</span>
-                <span>Open-source macOS diagramming</span>
-              </p>
-              <h1 id="hero-title">Map systems clearly, locally on macOS.</h1>
+              <a class="eyebrow" href="#terraform">New in v0.4.0 · Terraform import ↓</a>
+              <h1 id="hero-title">Infrastructure diagrams <span>for Mac.</span></h1>
               <p class="summary">
-                InfraCanvas is a native, local-first macOS diagramming app for
-                cloud architectures, network topologies, workflows, and system
-                design—with Terraform import, visual zones, smart routing, Mermaid
-                interop, AI-ready JSON boards, and zero cloud accounts or
-                subscriptions.
+                Map cloud services, networks and workflows on a native macOS canvas.
+                Start with Terraform, paste a Mermaid flowchart or draw from scratch.
+                Your files stay on your Mac.
               </p>
               <div class="actions">
                 <a
@@ -133,8 +129,8 @@
                 </a>
               </div>
               <p class="release-note">
-                Signed, Apple-notarized, and MIT licensed. View
-                <a href="https://github.com/RamenPacket84/InfraCanvas/releases" target="_blank" rel="noopener noreferrer">all releases &amp; changelog</a>.
+                Free and open source. Developer ID signed and Apple-notarized.
+                <a href="https://github.com/RamenPacket84/InfraCanvas/releases/latest" target="_blank" rel="noopener noreferrer">Release notes ↗</a>
               </p>
             </div>
 
@@ -156,8 +152,8 @@
 
           <dl class="release-card" aria-label="Release details">
             <div>
-              <dt>Version</dt>
-              <dd>0.4.0</dd>
+              <dt>Latest release</dt>
+              <dd>v0.4.0</dd>
             </div>
             <div>
               <dt>Templates</dt>
@@ -168,8 +164,8 @@
               <dd>macOS 14.0+</dd>
             </div>
             <div>
-              <dt>Distribution</dt>
-              <dd>Signed, notarized &amp; MIT</dd>
+              <dt>Processors</dt>
+              <dd>Apple silicon &amp; Intel</dd>
             </div>
           </dl>
         </div>
@@ -177,7 +173,7 @@
         <div class="container stage-wrap" id="gallery" aria-label="InfraCanvas app gallery">
           <div class="stage-frame">
             <div class="stage-toolbar">
-              <span class="stage-caption" id="stage-caption">
+              <span class="stage-caption" id="stage-caption" aria-live="polite">
                 <strong>Cloud Web Architecture</strong> — Multi-page VPC &amp; subnet zones, rich shapes, line jumps, dot grid, and mini-map
               </span>
               <button type="button" class="stage-expand" id="stage-expand">
@@ -362,17 +358,56 @@
         </div>
       </section>
 
+      <section class="section" id="terraform" aria-labelledby="terraform-title">
+        <div class="container terraform-layout">
+          <div>
+            <p class="label">Terraform import · v0.4.0</p>
+            <h2 id="terraform-title">From Terraform to an editable AWS diagram.</h2>
+            <p>
+              Read local configuration files without installing Terraform,
+              connecting to AWS or sharing cloud credentials.
+            </p>
+            <ol class="import-steps">
+              <li><strong>Choose a project.</strong> Unzip the sample. Choose <b>File → Import → Terraform Configuration…</b> and select the ThreeTier folder or your own <code>.tf</code> file.</li>
+              <li><strong>Review the result.</strong> Architecture View groups services by VPC and subnet. Dependency View traces references back to their prerequisites.</li>
+              <li><strong>Make it yours.</strong> Import into a new document, a new page or the current board. Move shapes, edit connections and inspect Terraform addresses in Shape Data.</li>
+            </ol>
+            <div class="actions">
+              <a class="button" href="assets/ThreeTier.zip" download>Sample project (.zip) ↓</a>
+              <a class="guide-link" href="https://github.com/RamenPacket84/InfraCanvas/wiki#import-terraform-configurations">Import guide ↗</a>
+            </div>
+          </div>
+          <figure class="stage-frame example">
+            <div class="stage-toolbar">
+              <span class="stage-caption"><strong>ThreeTier</strong> · AWS</span>
+              <div role="group" aria-label="Sample screenshots" class="example-switch" hidden>
+                <button type="button" aria-pressed="true" aria-controls="import-preview">Preview</button>
+                <button type="button" aria-pressed="false" aria-controls="import-canvas">Diagram</button>
+              </div>
+            </div>
+            <a class="stage-trigger" id="import-preview" href="assets/terraform-preview.png">
+              <img src="assets/terraform-preview.png" width="1520" height="1080" loading="lazy" decoding="async"
+                   alt="Terraform preview in dark mode with 23 resources, Architecture View and New Document selected" />
+            </a>
+            <a class="stage-trigger" id="import-canvas" href="assets/terraform-canvas.png">
+              <img src="assets/terraform-canvas.png" width="2160" height="1520" loading="lazy" decoding="async"
+                   alt="Imported diagram with a load balancer, two application servers and a database across six subnets" />
+            </a>
+            <figcaption>2 files · 23 resources · 7 components · 7 zones · 10 connections</figcaption>
+          </figure>
+        </div>
+      </section>
+
       <section class="section" id="capabilities" aria-labelledby="capabilities-title">
         <div class="container">
           <div class="section-head">
             <div>
               <p class="label">Capabilities</p>
-              <h2 id="capabilities-title">Built for reasoning through real systems.</h2>
+              <h2 id="capabilities-title">Tools for drawing and editing.</h2>
             </div>
             <p class="section-intro">
-              Map platform workflows, network topologies, cloud services,
-              identity boundaries, and operational handoffs—when the pieces are
-              visible on one board, dependencies become obvious.
+              Start with a single service, then add network boundaries, data flows
+              and operational details as the diagram grows.
             </p>
           </div>
 
@@ -433,11 +468,11 @@
 
             <article class="cap-card">
               <p class="label">06 · Native &amp; Open</p>
-              <h3>Fast AppKit canvas, zero lock-in</h3>
+              <h3>Native Mac controls</h3>
               <p>
-                Built natively in Swift and AppKit for macOS with starter
-                templates, Git-friendly JSON files, Apple Developer ID signing
-                and notarization, and zero API keys, accounts, or subscriptions.
+                Use familiar keyboard shortcuts, a searchable SF Symbols picker
+                and the inspector to adjust colors, borders and labels. Switch
+                between light and dark appearances with macOS.
               </p>
             </article>
           </div>
@@ -449,7 +484,7 @@
           <div class="section-head">
             <div>
               <p class="label">Bring Your Own AI</p>
-              <h2 id="ai-title">Generate boards with any AI—no API keys.</h2>
+              <h2 id="ai-title">Use your own AI assistant.</h2>
             </div>
             <p class="section-intro">
               Because every board is a clean JSON <code>.infracanvas</code> file,
@@ -506,38 +541,38 @@
           <div class="section-head">
             <div>
               <p class="label">Why InfraCanvas</p>
-              <h2 id="compare-title">Visio-class structure without SaaS drag.</h2>
+              <h2 id="compare-title">A native app for local files.</h2>
             </div>
             <p class="section-intro">
-              Built for engineers, architects, and IT teams who want a fast,
-              dependable macOS diagramming tool that lives beside their code and
-              documentation.
+              Keep a diagram alongside your code, review its changes in Git
+              and share a copy with anyone who needs it.
             </p>
           </div>
 
           <div class="compare-grid">
             <article class="compare-card">
-              <h3>Native macOS Speed</h3>
+              <h3>Faster connector routing</h3>
               <p>
-                CoreGraphics + AppKit rendering with cached world-space routing
-                delivers crisp 120Hz panning and zooming—no Electron memory
-                footprint or sluggish browser tabs.
+                Move a shape and InfraCanvas reuses unaffected routes.
+                In a test with 40,000 dependencies, route calculation fell
+                from 896 ms to 16 ms in v0.4.0.
+              </p>
+              <div class="text-links">
+                <a href="https://github.com/RamenPacket84/InfraCanvas/blob/v0.4.0/Docs/RoutingPerformance.md">Benchmark details ↗</a>
+              </div>
+            </article>
+            <article class="compare-card">
+              <h3>Files you can review</h3>
+              <p>
+                Each <code>.infracanvas</code> file is readable JSON. Keep it under version control,
+                export a vector PDF or SVG for documentation, or copy a PNG into a message.
               </p>
             </article>
             <article class="compare-card">
-              <h3>Git &amp; Docs Friendly</h3>
+              <h3>Offline by default</h3>
               <p>
-                Boards save as deterministic, pretty-printed JSON
-                <code>.infracanvas</code> files, export to vector SVG/PDF/PNG,
-                and round-trip Mermaid flowcharts directly in your repo.
-              </p>
-            </article>
-            <article class="compare-card">
-              <h3>Own Your Diagrams Forever</h3>
-              <p>
-                100% local-first and MIT licensed. No per-seat cloud renewals,
-                no mandatory sign-in walls, and no sensitive topology diagrams
-                uploaded to third-party servers.
+                Draw, import and export without an account or subscription.
+                You decide where your diagrams are stored and who gets a copy.
               </p>
             </article>
           </div>
@@ -548,12 +583,12 @@
         <div class="container split-grid">
           <div class="info-panel">
             <p class="label">Requirements &amp; release</p>
-            <h2 id="requirements-title">Built for current Mac releases.</h2>
+            <h2 id="requirements-title">One download for both Mac architectures.</h2>
             <ul class="check-list">
               <li>macOS 14.0 (Sonoma) or later</li>
-              <li>Native macOS app—no separate SF Symbols installation required</li>
-              <li>Automatic fallback icons whenever a system symbol is unavailable</li>
-              <li>New in v0.4.0 · Import local Terraform configurations as editable architecture and dependency diagrams</li>
+              <li>Universal app for Apple silicon and Intel Macs</li>
+              <li>Built-in SF Symbols with automatic fallbacks</li>
+              <li>Terraform import runs offline without a Terraform installation</li>
             </ul>
             <div class="text-links">
               <a href="https://github.com/RamenPacket84/InfraCanvas/releases/tag/v0.4.0" target="_blank" rel="noopener noreferrer">v0.4.0 release notes ↗</a>
@@ -623,6 +658,7 @@
       <div class="container footer-inner">
         <span>&copy; 2026 Andrew Bacon</span>
         <div class="footer-links">
+          <a href="https://github.com/RamenPacket84/InfraCanvas/wiki">Wiki ↗</a>
           <a href="https://terminaloutpost.com" target="_blank" rel="noopener noreferrer">Terminal Outpost Labs</a>
           <a href="https://github.com/RamenPacket84/InfraCanvas" target="_blank" rel="noopener noreferrer">GitHub</a>
           <a href="https://www.linkedin.com/in/andrew-bacon-fla/" target="_blank" rel="noopener noreferrer">LinkedIn</a>

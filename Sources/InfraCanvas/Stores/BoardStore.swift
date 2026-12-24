@@ -13,6 +13,10 @@ final class BoardStore: ObservableObject {
     @Published private(set) var canUndo = false
     @Published private(set) var canRedo = false
     @Published private(set) var lastFileError: String?
+    @Published var terraformReceipt: TerraformReceipt?
+    private(set) var documentSession = UUID()
+    var undoTitle: String { undoStack.last?.actionName.map { "Undo " + $0 } ?? "Undo" }
+    var redoTitle: String { redoStack.last?.actionName.map { "Redo " + $0 } ?? "Redo" }
     @Published var isShowingTemplateGallery = false
     @Published var isShowingMermaidImport = false
     @Published var isShowingAIHelp = false
@@ -46,7 +50,6 @@ final class BoardStore: ObservableObject {
     let minimumNodeHeight: Double = 72
 
     private let maximumHistoryDepth = 100
-    private var savedBoardSnapshot: Board
     private var savedPagesSnapshot: [BoardPage]
     private var undoStack: [BoardHistoryState] = []
     private var redoStack: [BoardHistoryState] = []
@@ -64,7 +67,6 @@ final class BoardStore: ObservableObject {
         self.activePageIndex = clampedIndex
         let resolvedBoard = initialPages[clampedIndex].asBoard(documentName: board.name)
         self.board = resolvedBoard
-        self.savedBoardSnapshot = resolvedBoard
         self.savedPagesSnapshot = initialPages
     }
 
@@ -167,10 +169,10 @@ final class BoardStore: ObservableObject {
         routeCache.invalidate()
     }
 
-    func addPage(named name: String? = nil) {
+    func addPage(named name: String? = nil, actionName: String? = nil) {
         endInspectorTextEditing()
         syncActivePage()
-        registerUndoSnapshot()
+        registerUndoSnapshot(actionName: actionName)
 
         let pageName = name?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
             ? name!.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -224,12 +226,16 @@ final class BoardStore: ObservableObject {
         syncActivePage()
         registerUndoSnapshot()
 
+        let activeID = pages[activePageIndex].id
         pages.remove(at: index)
-        let nextIndex = min(activePageIndex, pages.count - 1)
-        activePageIndex = nextIndex
-        board = pages[nextIndex].asBoard(documentName: board.name)
-        resetInteractionState()
-        routeCache.invalidate()
+        if let survivingIndex = pages.firstIndex(where: { $0.id == activeID }) {
+            activePageIndex = survivingIndex
+        } else {
+            activePageIndex = min(index, pages.count - 1)
+            board = pages[activePageIndex].asBoard(documentName: board.name)
+            resetInteractionState()
+            routeCache.invalidate()
+        }
         markDirty()
     }
 
@@ -241,7 +247,6 @@ final class BoardStore: ObservableObject {
         pages = effectivePages
         activePageIndex = 0
         board = effectivePages[0].asBoard(documentName: documentName)
-        savedBoardSnapshot = board
         savedPagesSnapshot = pages
         fileURL = nil
         clearHistory()
@@ -387,6 +392,36 @@ final class BoardStore: ObservableObject {
         }
     }
 
+    @discardableResult
+    func insertTerraformDiagram(_ result: TerraformDiagramResult, intoNewPage: Bool = false,
+                                projectName: String? = nil) -> Bool {
+        let imported = result.board
+        guard result.isUsable else { return false }
+        let action = "Import Terraform Configuration"
+        endInspectorTextEditing()
+        if intoNewPage {
+            let base = projectName ?? imported.name
+            let existing = Set(pages.map { $0.name.lowercased() })
+            var name = base
+            var index = 2
+            while existing.contains(name.lowercased()) {
+                name = "\(base) \(index)"
+                index += 1
+            }
+            addPage(named: name, actionName: action)
+        } else {
+            registerUndoSnapshot(actionName: action)
+        }
+        let existing = bounds(for: board.nodes)
+        let origin = board.nodes.isEmpty ? CGPoint(x: 64, y: 64)
+            : CGPoint(x: existing.maxX + 96, y: existing.minY)
+        resetInteractionState()
+        paste(InfraCanvasClipboardPayload(nodes: imported.nodes, edges: imported.edges, groups: imported.groups),
+              atWorldPoint: origin, registerUndo: false)
+        zoomToSelection(padding: 28)
+        return true
+    }
+
     func importMermaid(_ source: String, intoNewPage: Bool = false) {
         let imported = MermaidCodec.importMermaid(source, boardName: board.name)
         guard !imported.nodes.isEmpty else { return }
@@ -424,7 +459,7 @@ final class BoardStore: ObservableObject {
     func undo() {
         endInspectorTextEditing()
         guard let previousState = undoStack.popLast() else { return }
-        redoStack.append(historySnapshot())
+        redoStack.append(historySnapshot(actionName: previousState.actionName))
         trimHistoryStack(&redoStack)
         restore(previousState)
         updateHistoryAvailability()
@@ -433,7 +468,7 @@ final class BoardStore: ObservableObject {
     func redo() {
         endInspectorTextEditing()
         guard let nextState = redoStack.popLast() else { return }
-        undoStack.append(historySnapshot())
+        undoStack.append(historySnapshot(actionName: nextState.actionName))
         trimHistoryStack(&undoStack)
         restore(nextState)
         updateHistoryAvailability()
@@ -1639,21 +1674,35 @@ final class BoardStore: ObservableObject {
     }
 
     func copySelection(to pasteboard: NSPasteboard = .general) {
-        guard let payload = clipboardPayloadForSelection() else { return }
-
-        do {
-            let data = try JSONEncoder().encode(payload)
-            pasteboard.clearContents()
-            pasteboard.setData(data, forType: .infraCanvasSelection)
-        } catch {
-            presentFileError(error)
-        }
+        transferSelection(to: pasteboard, cutting: false)
     }
 
     func cutSelection(to pasteboard: NSPasteboard = .general) {
-        guard canCopySelection else { return }
-        copySelection(to: pasteboard)
-        deleteSelection()
+        transferSelection(to: pasteboard, cutting: true)
+    }
+
+    private func transferSelection(to pasteboard: NSPasteboard, cutting: Bool) {
+        do {
+            try transferSelection(cutting: cutting) { data in
+                let item = NSPasteboardItem()
+                guard item.setData(data, forType: .infraCanvasSelection) else { return false }
+                pasteboard.clearContents()
+                return pasteboard.writeObjects([item])
+            }
+        } catch {
+            let alert = NSAlert()
+            alert.messageText = cutting ? "Couldn’t cut the selection" : "Couldn’t copy the selection"
+            alert.informativeText = "The selection couldn’t be placed on the clipboard. Your board is unchanged."
+            alert.runModal()
+        }
+    }
+
+    /// Finish encoding and writing synchronously before registering any destructive edit.
+    func transferSelection(cutting: Bool, write: (Data) -> Bool) throws {
+        guard let payload = clipboardPayloadForSelection() else { return }
+        let data = try JSONEncoder().encode(payload)
+        guard write(data) else { throw ClipboardError.writeFailed }
+        if cutting { deleteSelection() }
     }
 
     func pasteSelection(from pasteboard: NSPasteboard = .general, atWorldPoint point: CGPoint? = nil) {
@@ -1743,7 +1792,6 @@ final class BoardStore: ObservableObject {
         board = .blank
         pages = [BoardPage(from: board, pageName: "Page 1")]
         activePageIndex = 0
-        savedBoardSnapshot = board
         savedPagesSnapshot = pages
         fileURL = nil
         refreshDirtyState()
@@ -1795,25 +1843,25 @@ final class BoardStore: ObservableObject {
 
     func exportPNG(to url: URL, options: BoardExportOptions = BoardExportOptions()) throws {
         let targetURL = normalizedExportURL(url, for: .png)
-        let exportBoard = boardForExport(selectionOnly: options.selectionOnly)
+        let renderer = exportRenderer(options: options, selectionOnly: options.selectionOnly)
         try withSecurityScopedAccess(to: targetURL) {
-            try BoardExportRenderer(board: exportBoard, options: options).writePNG(to: targetURL)
+            try renderer.writePNG(to: targetURL)
         }
     }
 
     func exportPDF(to url: URL, options: BoardExportOptions = BoardExportOptions()) throws {
         let targetURL = normalizedExportURL(url, for: .pdf)
-        let exportBoard = boardForExport(selectionOnly: options.selectionOnly)
+        let renderer = exportRenderer(options: options, selectionOnly: options.selectionOnly)
         try withSecurityScopedAccess(to: targetURL) {
-            try BoardExportRenderer(board: exportBoard, options: options).writePDF(to: targetURL)
+            try renderer.writePDF(to: targetURL)
         }
     }
 
     func exportSVG(to url: URL, options: BoardExportOptions = BoardExportOptions()) throws {
         let targetURL = normalizedExportURL(url, for: .svg)
-        let exportBoard = boardForExport(selectionOnly: options.selectionOnly)
+        let renderer = exportRenderer(options: options, selectionOnly: options.selectionOnly)
         try withSecurityScopedAccess(to: targetURL) {
-            try BoardExportRenderer(board: exportBoard, options: options).writeSVG(to: targetURL)
+            try renderer.writeSVG(to: targetURL)
         }
     }
 
@@ -1822,11 +1870,11 @@ final class BoardStore: ObservableObject {
         options: BoardExportOptions = BoardExportOptions(backgroundMode: .transparent),
         to pasteboard: NSPasteboard = .general
     ) {
-        let exportBoard = boardForExport(selectionOnly: selectionOnly)
-        guard !exportBoard.nodes.isEmpty else { return }
+        let renderer = exportRenderer(options: options, selectionOnly: selectionOnly)
+        guard !renderer.board.nodes.isEmpty else { return }
 
         do {
-            let pngData = try BoardExportRenderer(board: exportBoard, options: options).pngData()
+            let pngData = try renderer.pngData()
             pasteboard.clearContents()
             pasteboard.setData(pngData, forType: .png)
             if let image = NSImage(data: pngData), let tiffData = image.tiffRepresentation {
@@ -1842,10 +1890,10 @@ final class BoardStore: ObservableObject {
         options: BoardExportOptions = BoardExportOptions(backgroundMode: .transparent),
         to pasteboard: NSPasteboard = .general
     ) {
-        let exportBoard = boardForExport(selectionOnly: selectionOnly)
-        guard !exportBoard.nodes.isEmpty else { return }
+        let renderer = exportRenderer(options: options, selectionOnly: selectionOnly)
+        guard !renderer.board.nodes.isEmpty else { return }
 
-        let svgString = BoardExportRenderer(board: exportBoard, options: options).svgString()
+        let svgString = renderer.svgString()
         guard let svgData = svgString.data(using: .utf8) else { return }
 
         pasteboard.clearContents()
@@ -1853,22 +1901,23 @@ final class BoardStore: ObservableObject {
         pasteboard.setString(svgString, forType: .string)
     }
 
+    private func exportRenderer(options: BoardExportOptions, selectionOnly: Bool) -> BoardExportRenderer {
+        let snapshot = boardForExport(selectionOnly: selectionOnly)
+        // A selection can remove obstacles and parallel edges, so route it independently.
+        return BoardExportRenderer(board: snapshot, options: options,
+                                   routes: selectionOnly ? nil : routeCache.routes(for: snapshot))
+    }
+
     func boardForExport(selectionOnly: Bool) -> Board {
         guard selectionOnly, !selectedNodeIDs.isEmpty else { return board }
 
-        let filteredNodes = board.nodes.filter { selectedNodeIDs.contains($0.id) }
-        let filteredEdges = board.edges.filter {
-            selectedNodeIDs.contains($0.sourceNodeID) && selectedNodeIDs.contains($0.targetNodeID)
+        var snapshot = board
+        snapshot.nodes.removeAll { !selectedNodeIDs.contains($0.id) }
+        snapshot.edges.removeAll {
+            !selectedNodeIDs.contains($0.sourceNodeID) || !selectedNodeIDs.contains($0.targetNodeID)
         }
-        let filteredGroups = board.groups.filter { $0.nodeIDs.isSubset(of: selectedNodeIDs) }
-        return Board(
-            id: board.id,
-            name: board.name,
-            nodes: filteredNodes,
-            edges: filteredEdges,
-            groups: filteredGroups,
-            backgroundStyle: board.backgroundStyle
-        )
+        snapshot.groups.removeAll { !$0.nodeIDs.isSubset(of: selectedNodeIDs) }
+        return snapshot
     }
 
     func openBoard() {
@@ -1915,6 +1964,7 @@ final class BoardStore: ObservableObject {
             pages: pagesToSave,
             activePageIndex: activePageIndex
         )
+        try BoardDocumentValidator.validate(document)
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
 
@@ -1924,7 +1974,6 @@ final class BoardStore: ObservableObject {
         }
 
         board = boardToSave
-        savedBoardSnapshot = boardToSave
         savedPagesSnapshot = pagesToSave
         fileURL = targetURL
         endInspectorTextEditing()
@@ -1936,19 +1985,19 @@ final class BoardStore: ObservableObject {
         let data = try withSecurityScopedAccess(to: url) {
             try Data(contentsOf: url)
         }
-        let document = try JSONDecoder().decode(BoardDocument.self, from: data)
-        guard document.schemaVersion <= BoardDocument.currentSchemaVersion else {
-            throw BoardDocumentError.unsupportedSchemaVersion(
-                found: document.schemaVersion,
-                supported: BoardDocument.currentSchemaVersion
-            )
+        let document: BoardDocument
+        do {
+            document = try JSONDecoder().decode(BoardDocument.self, from: data)
+        } catch is DecodingError {
+            throw BoardDocumentValidator.Failure.unreadable
         }
+        try BoardDocumentValidator.validate(document)
 
         let loadedPages: [BoardPage]
         let loadedIndex: Int
         if let documentPages = document.pages, !documentPages.isEmpty {
             loadedPages = documentPages
-            loadedIndex = min(max(document.activePageIndex ?? 0, 0), documentPages.count - 1)
+            loadedIndex = document.activePageIndex ?? 0
         } else {
             loadedPages = [BoardPage(from: document.board, pageName: "Page 1")]
             loadedIndex = 0
@@ -1957,7 +2006,6 @@ final class BoardStore: ObservableObject {
         pages = loadedPages
         activePageIndex = loadedIndex
         board = loadedPages[loadedIndex].asBoard(documentName: document.board.name)
-        savedBoardSnapshot = board
         savedPagesSnapshot = loadedPages
         fileURL = url
         refreshDirtyState()
@@ -1993,10 +2041,12 @@ final class BoardStore: ObservableObject {
         return trimmedName.isEmpty ? "Untitled Board" : trimmedName
     }
 
-    private func historySnapshot() -> BoardHistoryState {
+    private func historySnapshot(actionName: String? = nil) -> BoardHistoryState {
         syncActivePage()
         return BoardHistoryState(
-            board: board,
+            actionName: actionName,
+            importedZoom: actionName == nil ? nil : zoom,
+            importedOffset: actionName == nil ? nil : viewportOffset,
             pages: pages,
             activePageIndex: activePageIndex,
             selectedNodeID: selectedNodeID,
@@ -2009,22 +2059,27 @@ final class BoardStore: ObservableObject {
     }
 
     private func restore(_ state: BoardHistoryState) {
+        terraformReceipt = nil
         pages = state.pages
         activePageIndex = min(max(state.activePageIndex, 0), max(state.pages.count - 1, 0))
-        board = state.board
+        board = pages[activePageIndex].asBoard(documentName: board.name)
         selectedNodeID = state.selectedNodeID
         selectedNodeIDs = state.selectedNodeIDs
         selectedEdgeID = state.selectedEdgeID
         selectedGroupID = state.selectedGroupID
         connectionSourceNodeID = state.connectionSourceNodeID
         activeTool = state.activeTool
+        if let previousZoom = state.importedZoom, let offset = state.importedOffset {
+            zoom = previousZoom
+            viewportOffset = offset
+        }
         refreshDirtyState()
     }
 
-    private func registerUndoSnapshot(for inspectorTextEdit: InspectorTextEdit? = nil) {
+    private func registerUndoSnapshot(for inspectorTextEdit: InspectorTextEdit? = nil, actionName: String? = nil) {
         if let inspectorTextEdit, activeInspectorTextEdit == inspectorTextEdit { return }
         activeInspectorTextEdit = inspectorTextEdit
-        let snapshot = historySnapshot()
+        let snapshot = historySnapshot(actionName: actionName)
         guard undoStack.last != snapshot else { return }
 
         undoStack.append(snapshot)
@@ -2034,6 +2089,7 @@ final class BoardStore: ObservableObject {
     }
 
     private func clearHistory() {
+        documentSession = UUID()
         endInspectorTextEditing()
         undoStack.removeAll()
         redoStack.removeAll()
@@ -2111,10 +2167,13 @@ final class BoardStore: ObservableObject {
 
     private func refreshDirtyState() {
         syncActivePage()
-        isDirty = board != savedBoardSnapshot || pages != savedPagesSnapshot
+        // The active board mirrors a page. Navigating or changing the file name
+        // does not change the persisted page contents.
+        isDirty = pages != savedPagesSnapshot
     }
 
     private func resetInteractionState() {
+        terraformReceipt = nil
         selectedNodeIDs = []
         selectedNodeID = nil
         selectedEdgeID = nil
@@ -2167,12 +2226,15 @@ final class BoardStore: ObservableObject {
     private func clipboardPayload(from pasteboard: NSPasteboard) -> InfraCanvasClipboardPayload? {
         guard let data = pasteboard.data(forType: .infraCanvasSelection) else { return nil }
         guard let payload = try? JSONDecoder().decode(InfraCanvasClipboardPayload.self, from: data) else { return nil }
-        return payload.nodes.isEmpty ? nil : payload
+        guard !payload.nodes.isEmpty,
+              (try? BoardDocumentValidator.validate(nodes: payload.nodes, edges: payload.edges, groups: payload.groups)) != nil
+        else { return nil }
+        return payload
     }
 
-    private func paste(_ payload: InfraCanvasClipboardPayload, atWorldPoint point: CGPoint?) {
+    private func paste(_ payload: InfraCanvasClipboardPayload, atWorldPoint point: CGPoint?, registerUndo: Bool = true) {
         guard !payload.nodes.isEmpty else { return }
-        registerUndoSnapshot()
+        if registerUndo { registerUndoSnapshot() }
 
         let payloadBounds = bounds(for: payload.nodes)
         let fallbackOffset = CGSize(width: 28, height: 28)
@@ -2345,7 +2407,12 @@ final class BoardStore: ObservableObject {
         lastFileError = error.localizedDescription
 
         let alert = NSAlert(error: error)
-        alert.messageText = "InfraCanvas could not complete the file operation."
+        if let exportError = error as? BoardExportError {
+            alert.messageText = "Unable to export diagram"
+            alert.informativeText = exportError.localizedDescription
+        } else {
+            alert.messageText = "InfraCanvas could not complete the file operation."
+        }
         alert.runModal()
     }
 }
@@ -2384,6 +2451,8 @@ enum NudgeDirection {
     case down
 }
 
+private enum ClipboardError: Error { case writeFailed }
+
 private struct InfraCanvasClipboardPayload: Codable {
     var nodes: [DiagramNode]
     var edges: [DiagramEdge]
@@ -2391,7 +2460,9 @@ private struct InfraCanvasClipboardPayload: Codable {
 }
 
 private struct BoardHistoryState: Equatable {
-    var board: Board
+    var actionName: String?
+    var importedZoom: CGFloat?
+    var importedOffset: CGSize?
     var pages: [BoardPage]
     var activePageIndex: Int
     var selectedNodeID: DiagramNode.ID?

@@ -25,7 +25,7 @@ struct ConnectorRouteGeometryKey: Equatable {
     var edges: [EdgeGeometry]
     var options: ConnectorRoutingOptions
 
-    init(board: Board, options: ConnectorRoutingOptions = ConnectorRoutingOptions()) {
+    init(board: Board, options: ConnectorRoutingOptions = ConnectorRoutingOptions(), sharedEdges: [EdgeGeometry]? = nil) {
         nodes = board.nodes.map {
             NodeGeometry(
                 id: $0.id,
@@ -37,7 +37,7 @@ struct ConnectorRouteGeometryKey: Equatable {
                 isHidden: $0.isHidden
             )
         }
-        edges = board.edges.map {
+        edges = sharedEdges ?? board.edges.map {
             EdgeGeometry(
                 id: $0.id,
                 sourceNodeID: $0.sourceNodeID,
@@ -52,6 +52,9 @@ struct ConnectorRouteGeometryKey: Equatable {
 
 @MainActor
 final class BoardRouteCache {
+    private var previousEdges: [DiagramEdge] = []
+    private var offsets: [DiagramEdge.ID: CGFloat] = [:]
+    private(set) var lastRoutedEdgeCount = 0
     private var cachedKey: ConnectorRouteGeometryKey?
     private var cachedRoutes: [DiagramEdge.ID: ConnectorRoute] = [:]
     private(set) var recomputationCount = 0
@@ -60,16 +63,36 @@ final class BoardRouteCache {
         for board: Board,
         options: ConnectorRoutingOptions = ConnectorRoutingOptions()
     ) -> [DiagramEdge.ID: ConnectorRoute] {
-        let key = ConnectorRouteGeometryKey(board: board, options: options)
-        if cachedKey == key {
-            return cachedRoutes
-        }
+        // Array equality takes the shared-storage fast path during pan, zoom and node drags.
+        let key = ConnectorRouteGeometryKey(board: board, options: options,
+                                            sharedEdges: previousEdges == board.edges ? cachedKey?.edges : nil)
+        previousEdges = board.edges
+        lastRoutedEdgeCount = 0
+        if cachedKey == key { return cachedRoutes }
 
-        let computed = Self.computeRoutes(for: board, options: options)
+        let sameEdges = cachedKey?.edges == key.edges
+        if !sameEdges { offsets = Self.parallelOffsets(board.edges) }
+        var moved = Set<DiagramNode.ID>()
+        var dirtyBounds = CGRect.null
+        if let old = cachedKey, sameEdges, old.options == options,
+           old.nodes.elementsEqual(key.nodes, by: { $0.id == $1.id }) {
+            for (before, after) in zip(old.nodes, key.nodes) where before != after {
+                moved.insert(after.id)
+                for node in [before, after] where !node.isHidden && !node.isBackgroundContainer {
+                    let rect = CGRect(x: node.x, y: node.y, width: node.width, height: node.height)
+                    if let padded = ConnectorRouter.inflatedObstacle(rect, options: options) {
+                        dirtyBounds = dirtyBounds.union(padded)
+                    }
+                }
+            }
+        } else {
+            cachedRoutes = [:]
+        }
+        lastRoutedEdgeCount = Self.updateRoutes(for: board, options: options, offsets: offsets,
+                                                moved: moved, dirtyBounds: dirtyBounds, result: &cachedRoutes)
         cachedKey = key
-        cachedRoutes = computed
         recomputationCount += 1
-        return computed
+        return cachedRoutes
     }
 
     func route(
@@ -81,6 +104,8 @@ final class BoardRouteCache {
     }
 
     func invalidate() {
+        previousEdges = []
+        offsets = [:]
         cachedKey = nil
         cachedRoutes = [:]
     }
@@ -90,7 +115,7 @@ final class BoardRouteCache {
         var second: DiagramNode.ID
 
         init(_ a: DiagramNode.ID, _ b: DiagramNode.ID) {
-            if a.uuidString <= b.uuidString {
+            if a <= b {
                 first = a
                 second = b
             } else {
@@ -100,62 +125,82 @@ final class BoardRouteCache {
         }
     }
 
+    private nonisolated static func parallelOffsets(_ edges: [DiagramEdge]) -> [DiagramEdge.ID: CGFloat] {
+        // Only allocate lists for pairs with multiple edges. Preserve board order in each list.
+        var first: [UnorderedPair: Int] = [:]
+        var parallel: [UnorderedPair: [Int]] = [:]
+        first.reserveCapacity(edges.count)
+        for (index, edge) in edges.enumerated() {
+            let pair = UnorderedPair(edge.sourceNodeID, edge.targetNodeID)
+            if let prior = first[pair] {
+                parallel[pair, default: [prior]].append(index)
+            } else {
+                first[pair] = index
+            }
+        }
+        var offsets: [DiagramEdge.ID: CGFloat] = [:]
+        for indices in parallel.values {
+            for (slot, index) in indices.enumerated() {
+                let edge = edges[index]
+                let centered = CGFloat(slot) - CGFloat(indices.count - 1) / 2
+                offsets[edge.id] = centered * (edge.sourceNodeID <= edge.targetNodeID ? 24 : -24)
+            }
+        }
+        return offsets
+    }
+
     nonisolated static func computeRoutes(
         for board: Board,
         options: ConnectorRoutingOptions = ConnectorRoutingOptions()
     ) -> [DiagramEdge.ID: ConnectorRoute] {
+        var result: [DiagramEdge.ID: ConnectorRoute] = [:]
+        result.reserveCapacity(board.edges.count)
+        _ = updateRoutes(for: board, options: options, offsets: parallelOffsets(board.edges),
+                         moved: [], dirtyBounds: .null, result: &result)
+        return result
+    }
+
+    private nonisolated static func updateRoutes(
+        for board: Board, options: ConnectorRoutingOptions, offsets: [DiagramEdge.ID: CGFloat],
+        moved: Set<DiagramNode.ID>, dirtyBounds: CGRect, result: inout [DiagramEdge.ID: ConnectorRoute]
+    ) -> Int {
         let visibleNodes = board.nodes.filter { !$0.isHidden }
         let nodeRects = Dictionary(uniqueKeysWithValues: visibleNodes.map { node in
             (node.id, CGRect(x: node.x, y: node.y, width: node.width, height: node.height))
         })
-
-        // Group parallel/bidirectional edges sharing the same unordered endpoint pair so they separate cleanly.
-        var edgesByPair: [UnorderedPair: [DiagramEdge.ID]] = [:]
+        var obstacles: [(id: DiagramNode.ID, rect: CGRect)]?
+        var count = 0
         for edge in board.edges {
-            guard nodeRects[edge.sourceNodeID] != nil, nodeRects[edge.targetNodeID] != nil else { continue }
-            edgesByPair[UnorderedPair(edge.sourceNodeID, edge.targetNodeID), default: []].append(edge.id)
-        }
-
-        var result: [DiagramEdge.ID: ConnectorRoute] = [:]
-        result.reserveCapacity(board.edges.count)
-
-        for edge in board.edges {
-            guard let sourceRect = nodeRects[edge.sourceNodeID],
-                  let targetRect = nodeRects[edge.targetNodeID] else {
+            guard let source = nodeRects[edge.sourceNodeID], let target = nodeRects[edge.targetNodeID] else {
+                result[edge.id] = nil
                 continue
             }
-
-            let obstacleRects = visibleNodes.compactMap { node -> CGRect? in
-                guard node.id != edge.sourceNodeID,
-                      node.id != edge.targetNodeID,
-                      !node.shape.isBackgroundContainer else {
-                    return nil
-                }
-                return nodeRects[node.id]
+            if !moved.isEmpty, !moved.contains(edge.sourceNodeID), !moved.contains(edge.targetNodeID) {
+                guard edge.style == .orthogonal, edge.manualRoute?.waypoints.isEmpty != false,
+                      dirtyBounds.intersects(ConnectorRouter.routingBounds(source, target, options: options))
+                else { continue }
             }
-
-            let pairEdges = edgesByPair[UnorderedPair(edge.sourceNodeID, edge.targetNodeID)] ?? [edge.id]
-            let parallelOffset: CGFloat
-            if pairEdges.count > 1, let slot = pairEdges.firstIndex(of: edge.id) {
-                let centered = CGFloat(slot) - CGFloat(pairEdges.count - 1) / 2
-                let directionSign: CGFloat = edge.sourceNodeID.uuidString <= edge.targetNodeID.uuidString ? 1 : -1
-                parallelOffset = centered * 24 * directionSign
-            } else {
-                parallelOffset = 0
-            }
-
+            count += 1
             result[edge.id] = ConnectorRouter.route(
-                style: edge.style,
-                sourceRect: sourceRect,
-                targetRect: targetRect,
-                obstacleRects: obstacleRects,
-                manualRoute: edge.manualRoute,
-                parallelOffset: parallelOffset,
-                options: options
-            )
+                style: edge.style, sourceRect: source, targetRect: target,
+                manualRoute: edge.manualRoute, parallelOffset: offsets[edge.id] ?? 0, options: options
+            ) { bounds in
+                if obstacles == nil {
+                    obstacles = visibleNodes.compactMap { node in
+                        guard !node.shape.isBackgroundContainer, let rect = nodeRects[node.id],
+                              let padded = ConnectorRouter.inflatedObstacle(rect, options: options) else { return nil }
+                        return (node.id, padded)
+                    }
+                }
+                var nearby: [CGRect] = []
+                for obstacle in obstacles ?? [] where obstacle.rect.intersects(bounds)
+                    && obstacle.id != edge.sourceNodeID && obstacle.id != edge.targetNodeID {
+                    nearby.append(obstacle.rect)
+                }
+                return nearby
+            }
         }
-
-        return result
+        return count
     }
 }
 
@@ -221,9 +266,17 @@ enum BoardRenderer {
         }
 
         // Layer 2: Connectors (with rounded elbows, curves, arrows, line jumps, and labels).
+        // The clip is in world coordinates. Include stroke and arrowhead overhang.
+        let clip = overlay.isInteractiveCanvas ? context.boundingBoxOfClipPath.insetBy(dx: -32, dy: -32) : nil
         var priorVerticalSegments: [ConnectorSegment] = []
         for edge in board.edges {
             guard let route = routes[edge.id] else { continue }
+            if let clip, edge.style == .straight, !edge.showsLabel || edge.label.isEmpty,
+               let start = route.points.first, let end = route.points.last,
+               max(start.x, end.x) < clip.minX || min(start.x, end.x) > clip.maxX ||
+               max(start.y, end.y) < clip.minY || min(start.y, end.y) > clip.maxY {
+                continue
+            }
             drawEdge(
                 edge,
                 route: route,
@@ -232,7 +285,7 @@ enum BoardRenderer {
                 overlay: overlay,
                 in: context
             )
-            if edge.style == .orthogonal {
+            if board.lineJumpsEnabled && edge.style == .orthogonal {
                 priorVerticalSegments.append(contentsOf: route.segments.filter { $0.axis == .vertical })
             }
         }
@@ -298,6 +351,9 @@ enum BoardRenderer {
 
         context.setFillColor(NSColor.secondaryLabelColor.withAlphaComponent(alpha).cgColor)
 
+        guard lastX.isFinite, lastY.isFinite,
+              lastX + gridSpacing > lastX, lastY + gridSpacing > lastY,
+              firstX + gridSpacing > firstX, firstY + gridSpacing > firstY else { return }
         var x = firstX
         while x <= lastX {
             var y = firstY
@@ -330,8 +386,9 @@ enum BoardRenderer {
         route: ConnectorRoute,
         obstacleRects: [CGRect]
     ) -> CGRect? {
+        guard edge.showsLabel else { return nil }
         let trimmed = edge.label.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard edge.showsLabel, !trimmed.isEmpty else { return nil }
+        guard !trimmed.isEmpty else { return nil }
 
         let size = connectorLabelSize(for: trimmed)
         let center = ConnectorRouter.labelCenter(
@@ -403,7 +460,7 @@ enum BoardRenderer {
         return nodeSubtitleRect(in: rect, shape: node.shape)
     }
 
-    static func nodeTitleRect(in rect: CGRect, shape: NodeShape = .roundedCard) -> CGRect {
+    nonisolated static func nodeTitleRect(in rect: CGRect, shape: NodeShape = .roundedCard) -> CGRect {
         switch shape {
         case .container:
             let headerHeight: CGFloat = 34
@@ -429,7 +486,7 @@ enum BoardRenderer {
         }
     }
 
-    static func nodeSubtitleRect(in rect: CGRect, shape: NodeShape = .roundedCard) -> CGRect {
+    nonisolated static func nodeSubtitleRect(in rect: CGRect, shape: NodeShape = .roundedCard) -> CGRect {
         switch shape {
         case .container:
             let headerHeight: CGFloat = 34
@@ -594,11 +651,8 @@ enum BoardRenderer {
             )
         }
 
-        let trimmedLabel = edge.label.trimmingCharacters(in: .whitespacesAndNewlines)
-        if edge.showsLabel,
-           !trimmedLabel.isEmpty,
-           let labelRect = connectorLabelRect(for: edge, route: route, obstacleRects: labelObstacleRects) {
-            drawLabel(trimmedLabel, in: labelRect, selected: selected)
+        if let labelRect = connectorLabelRect(for: edge, route: route, obstacleRects: labelObstacleRects) {
+            drawLabel(edge.label.trimmingCharacters(in: .whitespacesAndNewlines), in: labelRect, selected: selected)
         }
     }
 

@@ -1,0 +1,2150 @@
+{
+  "activePageIndex" : 0,
+  "board" : {
+    "backgroundStyle" : "grid",
+    "edges" : [
+      {
+        "endArrow" : "none",
+        "hasArrow" : false,
+        "id" : "67DB1E5C-A0AE-4EFD-A531-FD68C2C97185",
+        "kind" : "dependency",
+        "label" : "DB subnet group",
+        "showsLabel" : false,
+        "sourceNodeID" : "7EE45A44-8E4D-4BB8-BD2A-D8DEA537F463",
+        "startArrow" : "none",
+        "style" : "orthogonal",
+        "targetNodeID" : "1D910B14-672C-4459-BDA1-42855157A8C8"
+      },
+      {
+        "endArrow" : "none",
+        "hasArrow" : false,
+        "id" : "8F67B740-B31E-4889-8180-F1F297F917AC",
+        "kind" : "dependency",
+        "label" : "DB subnet group",
+        "showsLabel" : false,
+        "sourceNodeID" : "7EE45A44-8E4D-4BB8-BD2A-D8DEA537F463",
+        "startArrow" : "none",
+        "style" : "orthogonal",
+        "targetNodeID" : "3130D5A2-C670-44A1-9C04-CE7A97B13F66"
+      },
+      {
+        "endArrow" : "none",
+        "hasArrow" : false,
+        "id" : "DD1233A6-AD9F-4BD5-A5B6-D9213FAC7B0E",
+        "kind" : "dependency",
+        "label" : "Subnet association",
+        "showsLabel" : false,
+        "sourceNodeID" : "78E78F31-D117-46D9-BCD3-94CCB4438A9C",
+        "startArrow" : "none",
+        "style" : "orthogonal",
+        "targetNodeID" : "AE016755-27E5-4B8D-919C-D11E435BF096"
+      },
+      {
+        "endArrow" : "none",
+        "hasArrow" : false,
+        "id" : "BC089522-CA5E-42F0-BE1B-D67EBB76A132",
+        "kind" : "dependency",
+        "label" : "Subnet association",
+        "showsLabel" : false,
+        "sourceNodeID" : "78E78F31-D117-46D9-BCD3-94CCB4438A9C",
+        "startArrow" : "none",
+        "style" : "orthogonal",
+        "targetNodeID" : "5C2D6F1A-69BB-4C90-8447-04664B211A8B"
+      },
+      {
+        "endArrow" : "filled",
+        "hasArrow" : true,
+        "id" : "53CAF4FC-246F-46CA-901C-96D7529583EA",
+        "kind" : "generic",
+        "label" : "Forwards",
+        "showsLabel" : false,
+        "sourceNodeID" : "78E78F31-D117-46D9-BCD3-94CCB4438A9C",
+        "startArrow" : "none",
+        "style" : "orthogonal",
+        "targetNodeID" : "525229B6-8047-4AD5-AC5F-3BE425CDB0B6"
+      },
+      {
+        "endArrow" : "filled",
+        "hasArrow" : true,
+        "id" : "ED10C1C2-BBB0-48DF-819E-5E50DF2A2E14",
+        "kind" : "generic",
+        "label" : "Target",
+        "showsLabel" : false,
+        "sourceNodeID" : "525229B6-8047-4AD5-AC5F-3BE425CDB0B6",
+        "startArrow" : "none",
+        "style" : "orthogonal",
+        "targetNodeID" : "16BDA0E7-6C2C-46C2-8373-2073ABBD10A7"
+      },
+      {
+        "endArrow" : "filled",
+        "hasArrow" : true,
+        "id" : "D5D26D37-999C-4BAC-923F-8B01259CDCC3",
+        "kind" : "generic",
+        "label" : "Target",
+        "showsLabel" : false,
+        "sourceNodeID" : "525229B6-8047-4AD5-AC5F-3BE425CDB0B6",
+        "startArrow" : "none",
+        "style" : "orthogonal",
+        "targetNodeID" : "33BC4357-6946-4EED-9C74-D9961195A17A"
+      },
+      {
+        "endArrow" : "none",
+        "hasArrow" : false,
+        "id" : "963E6752-A8A3-4BA0-AC2E-C36A17750D37",
+        "kind" : "dependency",
+        "label" : "Association",
+        "showsLabel" : false,
+        "sourceNodeID" : "1C4CDA38-B9B5-4AC5-8DC3-2DD2674809A0",
+        "startArrow" : "none",
+        "style" : "orthogonal",
+        "targetNodeID" : "8856FA46-5565-4464-BE01-285405C93736"
+      },
+      {
+        "endArrow" : "none",
+        "hasArrow" : false,
+        "id" : "1DB376F0-E7C3-4E48-A592-1C02422AAF4C",
+        "kind" : "dependency",
+        "label" : "Route table association",
+        "showsLabel" : false,
+        "sourceNodeID" : "1C4CDA38-B9B5-4AC5-8DC3-2DD2674809A0",
+        "startArrow" : "none",
+        "style" : "orthogonal",
+        "targetNodeID" : "AE016755-27E5-4B8D-919C-D11E435BF096"
+      },
+      {
+        "endArrow" : "none",
+        "hasArrow" : false,
+        "id" : "CAB2814B-AAC3-4832-8A3A-231E03EE0DD3",
+        "kind" : "dependency",
+        "label" : "Route table association",
+        "showsLabel" : false,
+        "sourceNodeID" : "1C4CDA38-B9B5-4AC5-8DC3-2DD2674809A0",
+        "startArrow" : "none",
+        "style" : "orthogonal",
+        "targetNodeID" : "5C2D6F1A-69BB-4C90-8447-04664B211A8B"
+      }
+    ],
+    "groups" : [
+
+    ],
+    "id" : "F90B8F87-AD95-4DF0-A880-942B05F58C56",
+    "lineJumpsEnabled" : true,
+    "name" : "Terraform",
+    "nodes" : [
+      {
+        "borderStyle" : "dashed",
+        "category" : "General",
+        "fillStyle" : "tinted",
+        "hasShadow" : false,
+        "height" : 688,
+        "id" : "80BBC1B2-5664-4C9C-B474-36F268F2369F",
+        "isHidden" : false,
+        "isLocked" : false,
+        "metadata" : [
+          {
+            "id" : "909E5262-F232-47C0-9A63-87EC68EABF0C",
+            "key" : "Terraform address",
+            "value" : "aws_vpc.main"
+          },
+          {
+            "id" : "71B7AE4E-D8D2-47FD-9485-32B3DE54C583",
+            "key" : "Terraform type",
+            "value" : "aws_vpc"
+          },
+          {
+            "id" : "E709E595-91B1-4EA7-9797-27682D332D3C",
+            "key" : "Terraform name",
+            "value" : "main"
+          },
+          {
+            "id" : "07D11147-9B82-406A-BA57-DAE8A7148619",
+            "key" : "Provider",
+            "value" : "aws"
+          },
+          {
+            "id" : "4FDBCFC9-43B9-403D-BF50-C2A45319F0B5",
+            "key" : "Region",
+            "value" : "us-east-1"
+          },
+          {
+            "id" : "927C3910-C483-400C-AA88-D17D388D635D",
+            "key" : "CIDR",
+            "value" : "10.42.0.0\/16"
+          },
+          {
+            "id" : "C454913C-9FBE-42C1-AB8C-BAAD6F49C69C",
+            "key" : "Source file",
+            "value" : "network.tf"
+          },
+          {
+            "id" : "DF3ACAC7-0E76-4F94-B847-7EE38A86D7AC",
+            "key" : "Source line",
+            "value" : "13"
+          }
+        ],
+        "notes" : "",
+        "shape" : "container",
+        "subtitle" : "VPC · 10.42.0.0\/16",
+        "symbolName" : "rectangle.dashed",
+        "tint" : "blue",
+        "title" : "Main VPC",
+        "width" : 1600,
+        "x" : 64,
+        "y" : 64
+      },
+      {
+        "borderStyle" : "solid",
+        "category" : "Data",
+        "fillStyle" : "accentBar",
+        "hasShadow" : false,
+        "height" : 96,
+        "id" : "7EE45A44-8E4D-4BB8-BD2A-D8DEA537F463",
+        "isHidden" : false,
+        "isLocked" : false,
+        "metadata" : [
+          {
+            "id" : "2F17C250-3948-424C-9150-3DF46859AB7B",
+            "key" : "Terraform address",
+            "value" : "aws_db_instance.postgres"
+          },
+          {
+            "id" : "B209F691-1AA6-4581-8B1F-D911426AAB56",
+            "key" : "Terraform type",
+            "value" : "aws_db_instance"
+          },
+          {
+            "id" : "CC42858D-3F7F-452B-8DCA-480DB36EA0D6",
+            "key" : "Terraform name",
+            "value" : "postgres"
+          },
+          {
+            "id" : "6E9ED0A7-BDD9-4D22-9750-78A0983CB5AD",
+            "key" : "Provider",
+            "value" : "aws"
+          },
+          {
+            "id" : "2BFF2BC6-68D4-4818-81F3-00B80349D358",
+            "key" : "Region",
+            "value" : "us-east-1"
+          },
+          {
+            "id" : "5EF3E1E7-63E9-40B6-ACDB-73C1E0C77D25",
+            "key" : "Instance type",
+            "value" : "db.t3.micro"
+          },
+          {
+            "id" : "14A90F8B-B24B-4B93-95EF-514C78918B3F",
+            "key" : "Engine",
+            "value" : "postgres"
+          },
+          {
+            "id" : "7920B095-8B9D-47AD-992D-CB3A09805AD4",
+            "key" : "Source file",
+            "value" : "services.tf"
+          },
+          {
+            "id" : "FF9ACE5E-5418-4A84-B862-1DB8004BAE20",
+            "key" : "Source line",
+            "value" : "80"
+          },
+          {
+            "id" : "7C4B9478-B2FB-423C-91F8-BF92B204748E",
+            "key" : "Multi-AZ",
+            "value" : "Enabled"
+          },
+          {
+            "id" : "66B7ED5C-27FB-4FB3-A962-6E4324BF6FEE",
+            "key" : "DB subnet group",
+            "value" : "aws_db_subnet_group.db"
+          },
+          {
+            "id" : "2E34851F-1EBA-4B50-8393-E789E3F78FF6",
+            "key" : "Subnets",
+            "value" : "db 10.42.20.0\/24, db 10.42.21.0\/24"
+          }
+        ],
+        "notes" : "",
+        "shape" : "cylinder",
+        "subtitle" : "PostgreSQL · db.t3.micro",
+        "symbolName" : "cylinder.split.1x2",
+        "tint" : "orange",
+        "title" : "Postgres",
+        "width" : 256,
+        "x" : 1376,
+        "y" : 336
+      },
+      {
+        "borderStyle" : "solid",
+        "category" : "Devices",
+        "fillStyle" : "accentBar",
+        "hasShadow" : false,
+        "height" : 96,
+        "id" : "8856FA46-5565-4464-BE01-285405C93736",
+        "isHidden" : false,
+        "isLocked" : false,
+        "metadata" : [
+          {
+            "id" : "E61FA5D1-5F3D-4DA2-A93D-3141A86A25C1",
+            "key" : "Terraform address",
+            "value" : "aws_internet_gateway.edge"
+          },
+          {
+            "id" : "76757A86-1DA6-4755-A93C-2D2BCE76A743",
+            "key" : "Terraform type",
+            "value" : "aws_internet_gateway"
+          },
+          {
+            "id" : "9EE88E16-84FE-4AF2-8257-F5FEF5EE0059",
+            "key" : "Terraform name",
+            "value" : "edge"
+          },
+          {
+            "id" : "B8C00481-9066-4541-AE37-F495054C2C82",
+            "key" : "Provider",
+            "value" : "aws"
+          },
+          {
+            "id" : "1FD4E397-0BB7-4D5D-BC12-BB75CD352864",
+            "key" : "Region",
+            "value" : "us-east-1"
+          },
+          {
+            "id" : "B9CB89B7-84EC-432F-8055-88C14630DD20",
+            "key" : "Source file",
+            "value" : "network.tf"
+          },
+          {
+            "id" : "C19B981E-C882-4CFF-9C8A-AF9B9A48BE84",
+            "key" : "Source line",
+            "value" : "17"
+          }
+        ],
+        "notes" : "",
+        "shape" : "roundedCard",
+        "subtitle" : "Internet Gateway",
+        "symbolName" : "arrow.left.arrow.right.square",
+        "tint" : "blue",
+        "title" : "Edge Gateway",
+        "width" : 192,
+        "x" : 96,
+        "y" : 400
+      },
+      {
+        "borderStyle" : "solid",
+        "category" : "Network",
+        "fillStyle" : "accentBar",
+        "hasShadow" : false,
+        "height" : 96,
+        "id" : "78E78F31-D117-46D9-BCD3-94CCB4438A9C",
+        "isHidden" : false,
+        "isLocked" : false,
+        "metadata" : [
+          {
+            "id" : "65A9B603-F09E-46A0-BD13-92CA235C433B",
+            "key" : "Terraform address",
+            "value" : "aws_lb.front"
+          },
+          {
+            "id" : "CEFAE2DF-7BCE-4463-AB85-D8DC75E52AED",
+            "key" : "Terraform type",
+            "value" : "aws_lb"
+          },
+          {
+            "id" : "E4E80021-9429-4696-9829-0DB90A72E3F8",
+            "key" : "Terraform name",
+            "value" : "front"
+          },
+          {
+            "id" : "2A9E1117-5A0F-43E7-9E2E-0ABD88CD032F",
+            "key" : "Provider",
+            "value" : "aws"
+          },
+          {
+            "id" : "66C3778C-79DC-408A-A68C-26205D78B4D5",
+            "key" : "Region",
+            "value" : "us-east-1"
+          },
+          {
+            "id" : "14DFADF1-2C44-4113-9210-6CB8BB5BEBFC",
+            "key" : "Source file",
+            "value" : "services.tf"
+          },
+          {
+            "id" : "EEDFAC7F-B59A-49C2-9E2B-3521C5D72D4E",
+            "key" : "Source line",
+            "value" : "40"
+          },
+          {
+            "id" : "29E4B452-1096-421A-845B-CB23A57A2B61",
+            "key" : "Subnets",
+            "value" : "public 10.42.0.0\/24, public 10.42.1.0\/24"
+          }
+        ],
+        "notes" : "",
+        "shape" : "roundedCard",
+        "subtitle" : "Application Load Balancer",
+        "symbolName" : "arrow.triangle.branch",
+        "tint" : "blue",
+        "title" : "Front ALB",
+        "width" : 256,
+        "x" : 368,
+        "y" : 336
+      },
+      {
+        "borderStyle" : "solid",
+        "category" : "Cloud",
+        "fillStyle" : "accentBar",
+        "hasShadow" : false,
+        "height" : 96,
+        "id" : "525229B6-8047-4AD5-AC5F-3BE425CDB0B6",
+        "isHidden" : false,
+        "isLocked" : false,
+        "metadata" : [
+          {
+            "id" : "C1602850-CDAC-4B9D-A776-3F3021DEF646",
+            "key" : "Terraform address",
+            "value" : "aws_lb_target_group.app"
+          },
+          {
+            "id" : "977F22EC-F889-4F58-96AD-30F81998349C",
+            "key" : "Terraform type",
+            "value" : "aws_lb_target_group"
+          },
+          {
+            "id" : "3848A0D1-ABFE-4BDB-BE19-D28A4591869C",
+            "key" : "Terraform name",
+            "value" : "app"
+          },
+          {
+            "id" : "0AC2872A-B716-414E-A3EF-EB1AC777B449",
+            "key" : "Provider",
+            "value" : "aws"
+          },
+          {
+            "id" : "0F5E0992-4819-4006-A904-8DED77165F80",
+            "key" : "Region",
+            "value" : "us-east-1"
+          },
+          {
+            "id" : "6D5FDCC1-146D-4832-B436-045F661936F2",
+            "key" : "Source file",
+            "value" : "services.tf"
+          },
+          {
+            "id" : "D990F562-E7B2-4FBF-8F68-0CC5453839EB",
+            "key" : "Source line",
+            "value" : "46"
+          }
+        ],
+        "notes" : "",
+        "shape" : "roundedCard",
+        "subtitle" : "Target Group",
+        "symbolName" : "square.stack.3d.up",
+        "tint" : "blue",
+        "title" : "App Target Group",
+        "width" : 224,
+        "x" : 704,
+        "y" : 336
+      },
+      {
+        "borderStyle" : "solid",
+        "category" : "Network",
+        "fillStyle" : "accentBar",
+        "hasShadow" : false,
+        "height" : 96,
+        "id" : "1C4CDA38-B9B5-4AC5-8DC3-2DD2674809A0",
+        "isHidden" : false,
+        "isLocked" : false,
+        "metadata" : [
+          {
+            "id" : "DBE90B83-C430-44A3-85EC-40642305DCE0",
+            "key" : "Terraform address",
+            "value" : "aws_route_table.public"
+          },
+          {
+            "id" : "7A9E991F-CE95-418E-9C8A-1E3562C40443",
+            "key" : "Terraform type",
+            "value" : "aws_route_table"
+          },
+          {
+            "id" : "3B77D7A9-C0D9-4BB4-AABE-3A8D154A13BE",
+            "key" : "Terraform name",
+            "value" : "public"
+          },
+          {
+            "id" : "835B0105-2C47-46A4-A643-4827BB7EBB2A",
+            "key" : "Provider",
+            "value" : "aws"
+          },
+          {
+            "id" : "BAA75511-8F72-4763-A374-D9B869EEB5D2",
+            "key" : "Region",
+            "value" : "us-east-1"
+          },
+          {
+            "id" : "B17310E4-8A84-4134-94E3-E7D84CC9B214",
+            "key" : "Source file",
+            "value" : "network.tf"
+          },
+          {
+            "id" : "F19DA661-49D2-4B5D-A180-73684EF289A4",
+            "key" : "Source line",
+            "value" : "18"
+          }
+        ],
+        "notes" : "",
+        "shape" : "roundedCard",
+        "subtitle" : "Route Table",
+        "symbolName" : "arrow.triangle.swap",
+        "tint" : "blue",
+        "title" : "Public Routes",
+        "width" : 192,
+        "x" : 96,
+        "y" : 272
+      },
+      {
+        "borderStyle" : "dashed",
+        "category" : "General",
+        "fillStyle" : "tinted",
+        "hasShadow" : false,
+        "height" : 208,
+        "id" : "72FFF17A-A278-4336-BE4F-5EA2FA456122",
+        "isHidden" : false,
+        "isLocked" : false,
+        "metadata" : [
+          {
+            "id" : "1EDE5A8A-F42C-498C-9668-DB7C2C745EA0",
+            "key" : "Terraform address",
+            "value" : "sha256:afacf6024ccf119eef8c6dd5a716dee427e4bb44560f0f849847922398671187"
+          },
+          {
+            "id" : "E3CCCB03-ADD2-478C-BE9B-76FC0D3854DD",
+            "key" : "Terraform type",
+            "value" : "aws_subnet"
+          },
+          {
+            "id" : "B2C2B720-F590-4879-B4EF-346D61E4DC9C",
+            "key" : "Terraform name",
+            "value" : "app"
+          },
+          {
+            "id" : "F8CABFED-BF54-49A6-BE32-874EC38DE3E4",
+            "key" : "Provider",
+            "value" : "aws"
+          },
+          {
+            "id" : "4DB45EFD-8006-44BE-A83B-BC59AFDAEC87",
+            "key" : "Region",
+            "value" : "us-east-1"
+          },
+          {
+            "id" : "74E16D36-EA5D-4F2E-9EE1-60B3F5113A38",
+            "key" : "Availability Zone",
+            "value" : "us-east-1a"
+          },
+          {
+            "id" : "1BBCFEF2-0FD3-4D40-8498-B399307DB953",
+            "key" : "CIDR",
+            "value" : "10.42.10.0\/24"
+          },
+          {
+            "id" : "7489AF14-4073-4269-BA40-4CD4529F323F",
+            "key" : "Source file",
+            "value" : "network.tf"
+          },
+          {
+            "id" : "5A4FACAA-EFDC-4434-8326-399D75538F42",
+            "key" : "Source line",
+            "value" : "33"
+          },
+          {
+            "id" : "15C1625F-AD11-4125-A7E7-C2FD2728C730",
+            "key" : "Tier",
+            "value" : "Application"
+          }
+        ],
+        "notes" : "",
+        "shape" : "container",
+        "subtitle" : "App Subnet · 10.42.10.0\/24 · us-east-1a",
+        "symbolName" : "rectangle.dashed",
+        "tint" : "purple",
+        "title" : "App 1A",
+        "width" : 288,
+        "x" : 1024,
+        "y" : 464
+      },
+      {
+        "borderStyle" : "solid",
+        "category" : "Devices",
+        "fillStyle" : "accentBar",
+        "hasShadow" : false,
+        "height" : 96,
+        "id" : "16BDA0E7-6C2C-46C2-8373-2073ABBD10A7",
+        "isHidden" : false,
+        "isLocked" : false,
+        "metadata" : [
+          {
+            "id" : "AB32DE02-315A-46A3-AF76-0778821D241E",
+            "key" : "Terraform address",
+            "value" : "sha256:a28f559c063ff06d0a186fb6aac28685c15b5b92562d2a238b7674085ffb5a2b"
+          },
+          {
+            "id" : "B5ED4469-CFBF-4DF9-BA6F-7871EBF0D98C",
+            "key" : "Terraform type",
+            "value" : "aws_instance"
+          },
+          {
+            "id" : "132DF88E-383F-40A6-B125-23EA696F142C",
+            "key" : "Terraform name",
+            "value" : "app"
+          },
+          {
+            "id" : "7FD4937C-5CCA-45BB-AA20-4DB6C215E812",
+            "key" : "Provider",
+            "value" : "aws"
+          },
+          {
+            "id" : "25A49BC3-C829-4995-B7AF-987F0646C942",
+            "key" : "Region",
+            "value" : "us-east-1"
+          },
+          {
+            "id" : "4C6CAEB2-62D0-48EC-97E0-2FF7538476AF",
+            "key" : "Instance type",
+            "value" : "t3.micro"
+          },
+          {
+            "id" : "2AA0C2BA-53F3-45A1-84BE-300AD7E9C2CF",
+            "key" : "Source file",
+            "value" : "services.tf"
+          },
+          {
+            "id" : "EC660DB0-F6FF-442A-AE61-7C0BAE04386F",
+            "key" : "Source line",
+            "value" : "64"
+          },
+          {
+            "id" : "D34D9225-C673-4638-99A1-C68DB394690B",
+            "key" : "Subnets",
+            "value" : "app 10.42.10.0\/24"
+          }
+        ],
+        "notes" : "",
+        "shape" : "roundedCard",
+        "subtitle" : "EC2 · t3.micro",
+        "symbolName" : "server.rack",
+        "tint" : "purple",
+        "title" : "App 01",
+        "width" : 192,
+        "x" : 1072,
+        "y" : 496
+      },
+      {
+        "borderStyle" : "dashed",
+        "category" : "General",
+        "fillStyle" : "tinted",
+        "hasShadow" : false,
+        "height" : 208,
+        "id" : "994AFA38-3084-43D5-86E0-06AC364D5C25",
+        "isHidden" : false,
+        "isLocked" : false,
+        "metadata" : [
+          {
+            "id" : "D999DE65-4E26-4661-9E92-0048C6AD988E",
+            "key" : "Terraform address",
+            "value" : "sha256:5148a9613e3aad5dac754cbf9aa338f78a1a86035f52498bf4e42f707bd45062"
+          },
+          {
+            "id" : "D7F72FC6-4F2D-4DED-AD36-A8889AD62643",
+            "key" : "Terraform type",
+            "value" : "aws_subnet"
+          },
+          {
+            "id" : "4743872E-1912-4C0C-8CB1-7E3BD195EDA5",
+            "key" : "Terraform name",
+            "value" : "app"
+          },
+          {
+            "id" : "3D4DB3CA-B936-4C42-8A0C-C65C7C7DBB30",
+            "key" : "Provider",
+            "value" : "aws"
+          },
+          {
+            "id" : "ED40420B-1B1A-47C1-845A-5E561B306146",
+            "key" : "Region",
+            "value" : "us-east-1"
+          },
+          {
+            "id" : "687AF804-A334-4019-8F49-0C7E8C338D41",
+            "key" : "Availability Zone",
+            "value" : "us-east-1b"
+          },
+          {
+            "id" : "5A513CAD-D8E0-4136-9ABD-215B2949AA5F",
+            "key" : "CIDR",
+            "value" : "10.42.11.0\/24"
+          },
+          {
+            "id" : "090B1DAC-6155-4032-8267-2C0D56DCDE32",
+            "key" : "Source file",
+            "value" : "network.tf"
+          },
+          {
+            "id" : "C2863658-1B98-48A4-ADE5-38659E47E115",
+            "key" : "Source line",
+            "value" : "33"
+          },
+          {
+            "id" : "B4953960-BE1E-491D-8A9E-72AF93121277",
+            "key" : "Tier",
+            "value" : "Application"
+          }
+        ],
+        "notes" : "",
+        "shape" : "container",
+        "subtitle" : "App Subnet · 10.42.11.0\/24 · us-east-1b",
+        "symbolName" : "rectangle.dashed",
+        "tint" : "purple",
+        "title" : "App 1B",
+        "width" : 288,
+        "x" : 1024,
+        "y" : 96
+      },
+      {
+        "borderStyle" : "solid",
+        "category" : "Devices",
+        "fillStyle" : "accentBar",
+        "hasShadow" : false,
+        "height" : 96,
+        "id" : "33BC4357-6946-4EED-9C74-D9961195A17A",
+        "isHidden" : false,
+        "isLocked" : false,
+        "metadata" : [
+          {
+            "id" : "0D365C93-3B67-4300-8AC2-16D15B030BFB",
+            "key" : "Terraform address",
+            "value" : "sha256:498b28a3efdc4efbd30cea989842f424bfc7435c7e4cfb65a0071063ec1d302d"
+          },
+          {
+            "id" : "BBCB814D-A5EC-4A38-A9E1-0D64855C435A",
+            "key" : "Terraform type",
+            "value" : "aws_instance"
+          },
+          {
+            "id" : "64BD29D9-3A2E-4BB2-B51D-9AE6C361257D",
+            "key" : "Terraform name",
+            "value" : "app"
+          },
+          {
+            "id" : "D6CD15B5-0E05-4CF0-9996-554936B74C91",
+            "key" : "Provider",
+            "value" : "aws"
+          },
+          {
+            "id" : "8D2986D7-B44E-4EC0-AE89-4F5FEB3530AC",
+            "key" : "Region",
+            "value" : "us-east-1"
+          },
+          {
+            "id" : "A1A8EED0-D3EC-4E86-9DFE-D08284BA12B6",
+            "key" : "Instance type",
+            "value" : "t3.micro"
+          },
+          {
+            "id" : "E4E98AEB-F719-42BD-A358-0A29C30BAD5C",
+            "key" : "Source file",
+            "value" : "services.tf"
+          },
+          {
+            "id" : "570C3619-8EC2-47D2-910F-CA750ACFF0B5",
+            "key" : "Source line",
+            "value" : "64"
+          },
+          {
+            "id" : "1CC874F6-5589-4F2F-91EE-2117EC9A820F",
+            "key" : "Subnets",
+            "value" : "app 10.42.11.0\/24"
+          }
+        ],
+        "notes" : "",
+        "shape" : "roundedCard",
+        "subtitle" : "EC2 · t3.micro",
+        "symbolName" : "server.rack",
+        "tint" : "purple",
+        "title" : "App 02",
+        "width" : 192,
+        "x" : 1072,
+        "y" : 128
+      },
+      {
+        "borderStyle" : "dashed",
+        "category" : "General",
+        "fillStyle" : "tinted",
+        "hasShadow" : false,
+        "height" : 96,
+        "id" : "1D910B14-672C-4459-BDA1-42855157A8C8",
+        "isHidden" : false,
+        "isLocked" : false,
+        "metadata" : [
+          {
+            "id" : "EA63090B-7BF4-427B-B0D4-11F0D73AFAE2",
+            "key" : "Terraform address",
+            "value" : "sha256:690f06f9ab0488365d636e2336928e52145406e951b6a28c4751cdd14ba6d609"
+          },
+          {
+            "id" : "418B4B0A-C092-4736-BED8-23DF33D8A815",
+            "key" : "Terraform type",
+            "value" : "aws_subnet"
+          },
+          {
+            "id" : "F9AADCDC-CCD4-48E7-BE42-F62D540BF3B7",
+            "key" : "Terraform name",
+            "value" : "db"
+          },
+          {
+            "id" : "97AFFE30-A947-4ACB-BE4E-BF3C2BF33BAF",
+            "key" : "Provider",
+            "value" : "aws"
+          },
+          {
+            "id" : "3D627AE6-C8DC-489B-9A04-1DC335B0EB1D",
+            "key" : "Region",
+            "value" : "us-east-1"
+          },
+          {
+            "id" : "EE36AA0C-C827-4084-8349-E8CD4453C6F3",
+            "key" : "Availability Zone",
+            "value" : "us-east-1a"
+          },
+          {
+            "id" : "672FDD55-72B5-474A-AC6A-9A9F496256DC",
+            "key" : "CIDR",
+            "value" : "10.42.20.0\/24"
+          },
+          {
+            "id" : "9720C1DE-B1FA-4CA0-9A3A-76A37775BDBD",
+            "key" : "Source file",
+            "value" : "network.tf"
+          },
+          {
+            "id" : "E0CEBDAB-D227-4CDC-9A17-02FAEC700E8B",
+            "key" : "Source line",
+            "value" : "40"
+          },
+          {
+            "id" : "1EA3F902-F644-4610-A476-2763953B22A5",
+            "key" : "Tier",
+            "value" : "Database"
+          }
+        ],
+        "notes" : "",
+        "shape" : "container",
+        "subtitle" : "DB Subnet · 10.42.20.0\/24 · us-east-1a",
+        "symbolName" : "rectangle.dashed",
+        "tint" : "orange",
+        "title" : "DB 1A",
+        "width" : 256,
+        "x" : 1376,
+        "y" : 520
+      },
+      {
+        "borderStyle" : "dashed",
+        "category" : "General",
+        "fillStyle" : "tinted",
+        "hasShadow" : false,
+        "height" : 96,
+        "id" : "3130D5A2-C670-44A1-9C04-CE7A97B13F66",
+        "isHidden" : false,
+        "isLocked" : false,
+        "metadata" : [
+          {
+            "id" : "8E660C16-3AEA-4158-B322-3695B3C94DA9",
+            "key" : "Terraform address",
+            "value" : "sha256:956c085293424d0f8579860db95b5049e2aea577f0503b19446da419830dd38b"
+          },
+          {
+            "id" : "D00DB12A-F211-48B4-B51F-FF9779AAA079",
+            "key" : "Terraform type",
+            "value" : "aws_subnet"
+          },
+          {
+            "id" : "ACBF16E5-9928-422D-812B-AB7BF741E4B1",
+            "key" : "Terraform name",
+            "value" : "db"
+          },
+          {
+            "id" : "7C278124-C201-49DD-8A76-3857CB9FFA91",
+            "key" : "Provider",
+            "value" : "aws"
+          },
+          {
+            "id" : "8D1EE88C-4EE0-4AF3-B0F0-E900DDEB24F3",
+            "key" : "Region",
+            "value" : "us-east-1"
+          },
+          {
+            "id" : "02E5B117-29E8-4E9B-BBA0-F64C709C4A37",
+            "key" : "Availability Zone",
+            "value" : "us-east-1b"
+          },
+          {
+            "id" : "DE9BDE43-2F1C-44C6-B7E4-77EF3CA113C6",
+            "key" : "CIDR",
+            "value" : "10.42.21.0\/24"
+          },
+          {
+            "id" : "AF85F077-B434-4C10-B787-2FFB63897DE3",
+            "key" : "Source file",
+            "value" : "network.tf"
+          },
+          {
+            "id" : "671644DB-1A4B-4066-9A91-267BD2F2D44A",
+            "key" : "Source line",
+            "value" : "40"
+          },
+          {
+            "id" : "583E4CA3-8E39-4EB4-824F-49C75BF49026",
+            "key" : "Tier",
+            "value" : "Database"
+          }
+        ],
+        "notes" : "",
+        "shape" : "container",
+        "subtitle" : "DB Subnet · 10.42.21.0\/24 · us-east-1b",
+        "symbolName" : "rectangle.dashed",
+        "tint" : "orange",
+        "title" : "DB 1B",
+        "width" : 256,
+        "x" : 1376,
+        "y" : 152
+      },
+      {
+        "borderStyle" : "dashed",
+        "category" : "General",
+        "fillStyle" : "tinted",
+        "hasShadow" : false,
+        "height" : 96,
+        "id" : "AE016755-27E5-4B8D-919C-D11E435BF096",
+        "isHidden" : false,
+        "isLocked" : false,
+        "metadata" : [
+          {
+            "id" : "5194436F-6DF7-4137-B75C-0B6907E87DF5",
+            "key" : "Terraform address",
+            "value" : "sha256:016e62e21d711205f0635adeb60885af30e6653310fd8bffbbebdfa3a5f06c0c"
+          },
+          {
+            "id" : "7E3E3A85-F2C1-496A-BA98-4B8C3C8EEC5A",
+            "key" : "Terraform type",
+            "value" : "aws_subnet"
+          },
+          {
+            "id" : "721445F3-B9A8-44DD-9D24-1760239B43C5",
+            "key" : "Terraform name",
+            "value" : "public"
+          },
+          {
+            "id" : "8F584087-04E9-4244-97A8-B75D68F6BC38",
+            "key" : "Provider",
+            "value" : "aws"
+          },
+          {
+            "id" : "F51C37A8-CCCB-4426-AF49-0352660F05FE",
+            "key" : "Region",
+            "value" : "us-east-1"
+          },
+          {
+            "id" : "5F17A1B9-ADF5-4B97-BC3C-254D1B853D0F",
+            "key" : "Availability Zone",
+            "value" : "us-east-1a"
+          },
+          {
+            "id" : "8929258B-E4FC-402B-92F1-05ACFEAFF0FE",
+            "key" : "CIDR",
+            "value" : "10.42.0.0\/24"
+          },
+          {
+            "id" : "DC7F4856-D42E-4C63-9835-90E35735FA1C",
+            "key" : "Source file",
+            "value" : "network.tf"
+          },
+          {
+            "id" : "2B3B2D2A-F086-49EB-B3D1-5F46ACCAE99B",
+            "key" : "Source line",
+            "value" : "26"
+          },
+          {
+            "id" : "618A1CD8-B9C7-4125-A854-D00D916BDD09",
+            "key" : "Network access",
+            "value" : "Public"
+          },
+          {
+            "id" : "F8A3261E-67C3-40B0-86F8-D29D0575D7C2",
+            "key" : "Explicit route table",
+            "value" : "public"
+          }
+        ],
+        "notes" : "",
+        "shape" : "container",
+        "subtitle" : "Public Subnet · 10.42.0.0\/24 · us-east-1a",
+        "symbolName" : "rectangle.dashed",
+        "tint" : "green",
+        "title" : "Public 1A",
+        "width" : 288,
+        "x" : 352,
+        "y" : 520
+      },
+      {
+        "borderStyle" : "dashed",
+        "category" : "General",
+        "fillStyle" : "tinted",
+        "hasShadow" : false,
+        "height" : 96,
+        "id" : "5C2D6F1A-69BB-4C90-8447-04664B211A8B",
+        "isHidden" : false,
+        "isLocked" : false,
+        "metadata" : [
+          {
+            "id" : "9DA3E78D-2607-4263-AC49-980AB338838D",
+            "key" : "Terraform address",
+            "value" : "sha256:20373e6ef34a814b796e9287ca1c2850ab05c6fb975bd61cea06d3cca2eed1ac"
+          },
+          {
+            "id" : "96495483-EC9D-4848-8A6B-A86ECF7EAE16",
+            "key" : "Terraform type",
+            "value" : "aws_subnet"
+          },
+          {
+            "id" : "445AE4BB-9FCB-4394-8F0F-C19E9F37C21E",
+            "key" : "Terraform name",
+            "value" : "public"
+          },
+          {
+            "id" : "6D27E965-0B24-4ED9-BF8E-A746F6D54D8F",
+            "key" : "Provider",
+            "value" : "aws"
+          },
+          {
+            "id" : "0FDC2D6C-3A79-4784-9D8F-E14E41810264",
+            "key" : "Region",
+            "value" : "us-east-1"
+          },
+          {
+            "id" : "E9394EDD-7B40-4490-A2AE-0E22AFA8B396",
+            "key" : "Availability Zone",
+            "value" : "us-east-1b"
+          },
+          {
+            "id" : "EB47F71E-0B2B-41A0-B4A8-F775BBC73A00",
+            "key" : "CIDR",
+            "value" : "10.42.1.0\/24"
+          },
+          {
+            "id" : "8ED9E81F-72DC-42F5-873F-B256E0BB4095",
+            "key" : "Source file",
+            "value" : "network.tf"
+          },
+          {
+            "id" : "685FDA35-6E19-4FAF-ACC4-577A79FC5C93",
+            "key" : "Source line",
+            "value" : "26"
+          },
+          {
+            "id" : "A6A19009-2989-45D8-8822-19377C55E142",
+            "key" : "Network access",
+            "value" : "Public"
+          },
+          {
+            "id" : "317058A8-C1D5-47B6-853B-43BF9B29D6B9",
+            "key" : "Explicit route table",
+            "value" : "public"
+          }
+        ],
+        "notes" : "",
+        "shape" : "container",
+        "subtitle" : "Public Subnet · 10.42.1.0\/24 · us-east-1b",
+        "symbolName" : "rectangle.dashed",
+        "tint" : "green",
+        "title" : "Public 1B",
+        "width" : 288,
+        "x" : 352,
+        "y" : 152
+      }
+    ]
+  },
+  "pages" : [
+    {
+      "backgroundStyle" : "grid",
+      "edges" : [
+        {
+          "endArrow" : "none",
+          "hasArrow" : false,
+          "id" : "67DB1E5C-A0AE-4EFD-A531-FD68C2C97185",
+          "kind" : "dependency",
+          "label" : "DB subnet group",
+          "showsLabel" : false,
+          "sourceNodeID" : "7EE45A44-8E4D-4BB8-BD2A-D8DEA537F463",
+          "startArrow" : "none",
+          "style" : "orthogonal",
+          "targetNodeID" : "1D910B14-672C-4459-BDA1-42855157A8C8"
+        },
+        {
+          "endArrow" : "none",
+          "hasArrow" : false,
+          "id" : "8F67B740-B31E-4889-8180-F1F297F917AC",
+          "kind" : "dependency",
+          "label" : "DB subnet group",
+          "showsLabel" : false,
+          "sourceNodeID" : "7EE45A44-8E4D-4BB8-BD2A-D8DEA537F463",
+          "startArrow" : "none",
+          "style" : "orthogonal",
+          "targetNodeID" : "3130D5A2-C670-44A1-9C04-CE7A97B13F66"
+        },
+        {
+          "endArrow" : "none",
+          "hasArrow" : false,
+          "id" : "DD1233A6-AD9F-4BD5-A5B6-D9213FAC7B0E",
+          "kind" : "dependency",
+          "label" : "Subnet association",
+          "showsLabel" : false,
+          "sourceNodeID" : "78E78F31-D117-46D9-BCD3-94CCB4438A9C",
+          "startArrow" : "none",
+          "style" : "orthogonal",
+          "targetNodeID" : "AE016755-27E5-4B8D-919C-D11E435BF096"
+        },
+        {
+          "endArrow" : "none",
+          "hasArrow" : false,
+          "id" : "BC089522-CA5E-42F0-BE1B-D67EBB76A132",
+          "kind" : "dependency",
+          "label" : "Subnet association",
+          "showsLabel" : false,
+          "sourceNodeID" : "78E78F31-D117-46D9-BCD3-94CCB4438A9C",
+          "startArrow" : "none",
+          "style" : "orthogonal",
+          "targetNodeID" : "5C2D6F1A-69BB-4C90-8447-04664B211A8B"
+        },
+        {
+          "endArrow" : "filled",
+          "hasArrow" : true,
+          "id" : "53CAF4FC-246F-46CA-901C-96D7529583EA",
+          "kind" : "generic",
+          "label" : "Forwards",
+          "showsLabel" : false,
+          "sourceNodeID" : "78E78F31-D117-46D9-BCD3-94CCB4438A9C",
+          "startArrow" : "none",
+          "style" : "orthogonal",
+          "targetNodeID" : "525229B6-8047-4AD5-AC5F-3BE425CDB0B6"
+        },
+        {
+          "endArrow" : "filled",
+          "hasArrow" : true,
+          "id" : "ED10C1C2-BBB0-48DF-819E-5E50DF2A2E14",
+          "kind" : "generic",
+          "label" : "Target",
+          "showsLabel" : false,
+          "sourceNodeID" : "525229B6-8047-4AD5-AC5F-3BE425CDB0B6",
+          "startArrow" : "none",
+          "style" : "orthogonal",
+          "targetNodeID" : "16BDA0E7-6C2C-46C2-8373-2073ABBD10A7"
+        },
+        {
+          "endArrow" : "filled",
+          "hasArrow" : true,
+          "id" : "D5D26D37-999C-4BAC-923F-8B01259CDCC3",
+          "kind" : "generic",
+          "label" : "Target",
+          "showsLabel" : false,
+          "sourceNodeID" : "525229B6-8047-4AD5-AC5F-3BE425CDB0B6",
+          "startArrow" : "none",
+          "style" : "orthogonal",
+          "targetNodeID" : "33BC4357-6946-4EED-9C74-D9961195A17A"
+        },
+        {
+          "endArrow" : "none",
+          "hasArrow" : false,
+          "id" : "963E6752-A8A3-4BA0-AC2E-C36A17750D37",
+          "kind" : "dependency",
+          "label" : "Association",
+          "showsLabel" : false,
+          "sourceNodeID" : "1C4CDA38-B9B5-4AC5-8DC3-2DD2674809A0",
+          "startArrow" : "none",
+          "style" : "orthogonal",
+          "targetNodeID" : "8856FA46-5565-4464-BE01-285405C93736"
+        },
+        {
+          "endArrow" : "none",
+          "hasArrow" : false,
+          "id" : "1DB376F0-E7C3-4E48-A592-1C02422AAF4C",
+          "kind" : "dependency",
+          "label" : "Route table association",
+          "showsLabel" : false,
+          "sourceNodeID" : "1C4CDA38-B9B5-4AC5-8DC3-2DD2674809A0",
+          "startArrow" : "none",
+          "style" : "orthogonal",
+          "targetNodeID" : "AE016755-27E5-4B8D-919C-D11E435BF096"
+        },
+        {
+          "endArrow" : "none",
+          "hasArrow" : false,
+          "id" : "CAB2814B-AAC3-4832-8A3A-231E03EE0DD3",
+          "kind" : "dependency",
+          "label" : "Route table association",
+          "showsLabel" : false,
+          "sourceNodeID" : "1C4CDA38-B9B5-4AC5-8DC3-2DD2674809A0",
+          "startArrow" : "none",
+          "style" : "orthogonal",
+          "targetNodeID" : "5C2D6F1A-69BB-4C90-8447-04664B211A8B"
+        }
+      ],
+      "groups" : [
+
+      ],
+      "id" : "F90B8F87-AD95-4DF0-A880-942B05F58C56",
+      "lineJumpsEnabled" : true,
+      "name" : "Page 1",
+      "nodes" : [
+        {
+          "borderStyle" : "dashed",
+          "category" : "General",
+          "fillStyle" : "tinted",
+          "hasShadow" : false,
+          "height" : 688,
+          "id" : "80BBC1B2-5664-4C9C-B474-36F268F2369F",
+          "isHidden" : false,
+          "isLocked" : false,
+          "metadata" : [
+            {
+              "id" : "909E5262-F232-47C0-9A63-87EC68EABF0C",
+              "key" : "Terraform address",
+              "value" : "aws_vpc.main"
+            },
+            {
+              "id" : "71B7AE4E-D8D2-47FD-9485-32B3DE54C583",
+              "key" : "Terraform type",
+              "value" : "aws_vpc"
+            },
+            {
+              "id" : "E709E595-91B1-4EA7-9797-27682D332D3C",
+              "key" : "Terraform name",
+              "value" : "main"
+            },
+            {
+              "id" : "07D11147-9B82-406A-BA57-DAE8A7148619",
+              "key" : "Provider",
+              "value" : "aws"
+            },
+            {
+              "id" : "4FDBCFC9-43B9-403D-BF50-C2A45319F0B5",
+              "key" : "Region",
+              "value" : "us-east-1"
+            },
+            {
+              "id" : "927C3910-C483-400C-AA88-D17D388D635D",
+              "key" : "CIDR",
+              "value" : "10.42.0.0\/16"
+            },
+            {
+              "id" : "C454913C-9FBE-42C1-AB8C-BAAD6F49C69C",
+              "key" : "Source file",
+              "value" : "network.tf"
+            },
+            {
+              "id" : "DF3ACAC7-0E76-4F94-B847-7EE38A86D7AC",
+              "key" : "Source line",
+              "value" : "13"
+            }
+          ],
+          "notes" : "",
+          "shape" : "container",
+          "subtitle" : "VPC · 10.42.0.0\/16",
+          "symbolName" : "rectangle.dashed",
+          "tint" : "blue",
+          "title" : "Main VPC",
+          "width" : 1600,
+          "x" : 64,
+          "y" : 64
+        },
+        {
+          "borderStyle" : "solid",
+          "category" : "Data",
+          "fillStyle" : "accentBar",
+          "hasShadow" : false,
+          "height" : 96,
+          "id" : "7EE45A44-8E4D-4BB8-BD2A-D8DEA537F463",
+          "isHidden" : false,
+          "isLocked" : false,
+          "metadata" : [
+            {
+              "id" : "2F17C250-3948-424C-9150-3DF46859AB7B",
+              "key" : "Terraform address",
+              "value" : "aws_db_instance.postgres"
+            },
+            {
+              "id" : "B209F691-1AA6-4581-8B1F-D911426AAB56",
+              "key" : "Terraform type",
+              "value" : "aws_db_instance"
+            },
+            {
+              "id" : "CC42858D-3F7F-452B-8DCA-480DB36EA0D6",
+              "key" : "Terraform name",
+              "value" : "postgres"
+            },
+            {
+              "id" : "6E9ED0A7-BDD9-4D22-9750-78A0983CB5AD",
+              "key" : "Provider",
+              "value" : "aws"
+            },
+            {
+              "id" : "2BFF2BC6-68D4-4818-81F3-00B80349D358",
+              "key" : "Region",
+              "value" : "us-east-1"
+            },
+            {
+              "id" : "5EF3E1E7-63E9-40B6-ACDB-73C1E0C77D25",
+              "key" : "Instance type",
+              "value" : "db.t3.micro"
+            },
+            {
+              "id" : "14A90F8B-B24B-4B93-95EF-514C78918B3F",
+              "key" : "Engine",
+              "value" : "postgres"
+            },
+            {
+              "id" : "7920B095-8B9D-47AD-992D-CB3A09805AD4",
+              "key" : "Source file",
+              "value" : "services.tf"
+            },
+            {
+              "id" : "FF9ACE5E-5418-4A84-B862-1DB8004BAE20",
+              "key" : "Source line",
+              "value" : "80"
+            },
+            {
+              "id" : "7C4B9478-B2FB-423C-91F8-BF92B204748E",
+              "key" : "Multi-AZ",
+              "value" : "Enabled"
+            },
+            {
+              "id" : "66B7ED5C-27FB-4FB3-A962-6E4324BF6FEE",
+              "key" : "DB subnet group",
+              "value" : "aws_db_subnet_group.db"
+            },
+            {
+              "id" : "2E34851F-1EBA-4B50-8393-E789E3F78FF6",
+              "key" : "Subnets",
+              "value" : "db 10.42.20.0\/24, db 10.42.21.0\/24"
+            }
+          ],
+          "notes" : "",
+          "shape" : "cylinder",
+          "subtitle" : "PostgreSQL · db.t3.micro",
+          "symbolName" : "cylinder.split.1x2",
+          "tint" : "orange",
+          "title" : "Postgres",
+          "width" : 256,
+          "x" : 1376,
+          "y" : 336
+        },
+        {
+          "borderStyle" : "solid",
+          "category" : "Devices",
+          "fillStyle" : "accentBar",
+          "hasShadow" : false,
+          "height" : 96,
+          "id" : "8856FA46-5565-4464-BE01-285405C93736",
+          "isHidden" : false,
+          "isLocked" : false,
+          "metadata" : [
+            {
+              "id" : "E61FA5D1-5F3D-4DA2-A93D-3141A86A25C1",
+              "key" : "Terraform address",
+              "value" : "aws_internet_gateway.edge"
+            },
+            {
+              "id" : "76757A86-1DA6-4755-A93C-2D2BCE76A743",
+              "key" : "Terraform type",
+              "value" : "aws_internet_gateway"
+            },
+            {
+              "id" : "9EE88E16-84FE-4AF2-8257-F5FEF5EE0059",
+              "key" : "Terraform name",
+              "value" : "edge"
+            },
+            {
+              "id" : "B8C00481-9066-4541-AE37-F495054C2C82",
+              "key" : "Provider",
+              "value" : "aws"
+            },
+            {
+              "id" : "1FD4E397-0BB7-4D5D-BC12-BB75CD352864",
+              "key" : "Region",
+              "value" : "us-east-1"
+            },
+            {
+              "id" : "B9CB89B7-84EC-432F-8055-88C14630DD20",
+              "key" : "Source file",
+              "value" : "network.tf"
+            },
+            {
+              "id" : "C19B981E-C882-4CFF-9C8A-AF9B9A48BE84",
+              "key" : "Source line",
+              "value" : "17"
+            }
+          ],
+          "notes" : "",
+          "shape" : "roundedCard",
+          "subtitle" : "Internet Gateway",
+          "symbolName" : "arrow.left.arrow.right.square",
+          "tint" : "blue",
+          "title" : "Edge Gateway",
+          "width" : 192,
+          "x" : 96,
+          "y" : 400
+        },
+        {
+          "borderStyle" : "solid",
+          "category" : "Network",
+          "fillStyle" : "accentBar",
+          "hasShadow" : false,
+          "height" : 96,
+          "id" : "78E78F31-D117-46D9-BCD3-94CCB4438A9C",
+          "isHidden" : false,
+          "isLocked" : false,
+          "metadata" : [
+            {
+              "id" : "65A9B603-F09E-46A0-BD13-92CA235C433B",
+              "key" : "Terraform address",
+              "value" : "aws_lb.front"
+            },
+            {
+              "id" : "CEFAE2DF-7BCE-4463-AB85-D8DC75E52AED",
+              "key" : "Terraform type",
+              "value" : "aws_lb"
+            },
+            {
+              "id" : "E4E80021-9429-4696-9829-0DB90A72E3F8",
+              "key" : "Terraform name",
+              "value" : "front"
+            },
+            {
+              "id" : "2A9E1117-5A0F-43E7-9E2E-0ABD88CD032F",
+              "key" : "Provider",
+              "value" : "aws"
+            },
+            {
+              "id" : "66C3778C-79DC-408A-A68C-26205D78B4D5",
+              "key" : "Region",
+              "value" : "us-east-1"
+            },
+            {
+              "id" : "14DFADF1-2C44-4113-9210-6CB8BB5BEBFC",
+              "key" : "Source file",
+              "value" : "services.tf"
+            },
+            {
+              "id" : "EEDFAC7F-B59A-49C2-9E2B-3521C5D72D4E",
+              "key" : "Source line",
+              "value" : "40"
+            },
+            {
+              "id" : "29E4B452-1096-421A-845B-CB23A57A2B61",
+              "key" : "Subnets",
+              "value" : "public 10.42.0.0\/24, public 10.42.1.0\/24"
+            }
+          ],
+          "notes" : "",
+          "shape" : "roundedCard",
+          "subtitle" : "Application Load Balancer",
+          "symbolName" : "arrow.triangle.branch",
+          "tint" : "blue",
+          "title" : "Front ALB",
+          "width" : 256,
+          "x" : 368,
+          "y" : 336
+        },
+        {
+          "borderStyle" : "solid",
+          "category" : "Cloud",
+          "fillStyle" : "accentBar",
+          "hasShadow" : false,
+          "height" : 96,
+          "id" : "525229B6-8047-4AD5-AC5F-3BE425CDB0B6",
+          "isHidden" : false,
+          "isLocked" : false,
+          "metadata" : [
+            {
+              "id" : "C1602850-CDAC-4B9D-A776-3F3021DEF646",
+              "key" : "Terraform address",
+              "value" : "aws_lb_target_group.app"
+            },
+            {
+              "id" : "977F22EC-F889-4F58-96AD-30F81998349C",
+              "key" : "Terraform type",
+              "value" : "aws_lb_target_group"
+            },
+            {
+              "id" : "3848A0D1-ABFE-4BDB-BE19-D28A4591869C",
+              "key" : "Terraform name",
+              "value" : "app"
+            },
+            {
+              "id" : "0AC2872A-B716-414E-A3EF-EB1AC777B449",
+              "key" : "Provider",
+              "value" : "aws"
+            },
+            {
+              "id" : "0F5E0992-4819-4006-A904-8DED77165F80",
+              "key" : "Region",
+              "value" : "us-east-1"
+            },
+            {
+              "id" : "6D5FDCC1-146D-4832-B436-045F661936F2",
+              "key" : "Source file",
+              "value" : "services.tf"
+            },
+            {
+              "id" : "D990F562-E7B2-4FBF-8F68-0CC5453839EB",
+              "key" : "Source line",
+              "value" : "46"
+            }
+          ],
+          "notes" : "",
+          "shape" : "roundedCard",
+          "subtitle" : "Target Group",
+          "symbolName" : "square.stack.3d.up",
+          "tint" : "blue",
+          "title" : "App Target Group",
+          "width" : 224,
+          "x" : 704,
+          "y" : 336
+        },
+        {
+          "borderStyle" : "solid",
+          "category" : "Network",
+          "fillStyle" : "accentBar",
+          "hasShadow" : false,
+          "height" : 96,
+          "id" : "1C4CDA38-B9B5-4AC5-8DC3-2DD2674809A0",
+          "isHidden" : false,
+          "isLocked" : false,
+          "metadata" : [
+            {
+              "id" : "DBE90B83-C430-44A3-85EC-40642305DCE0",
+              "key" : "Terraform address",
+              "value" : "aws_route_table.public"
+            },
+            {
+              "id" : "7A9E991F-CE95-418E-9C8A-1E3562C40443",
+              "key" : "Terraform type",
+              "value" : "aws_route_table"
+            },
+            {
+              "id" : "3B77D7A9-C0D9-4BB4-AABE-3A8D154A13BE",
+              "key" : "Terraform name",
+              "value" : "public"
+            },
+            {
+              "id" : "835B0105-2C47-46A4-A643-4827BB7EBB2A",
+              "key" : "Provider",
+              "value" : "aws"
+            },
+            {
+              "id" : "BAA75511-8F72-4763-A374-D9B869EEB5D2",
+              "key" : "Region",
+              "value" : "us-east-1"
+            },
+            {
+              "id" : "B17310E4-8A84-4134-94E3-E7D84CC9B214",
+              "key" : "Source file",
+              "value" : "network.tf"
+            },
+            {
+              "id" : "F19DA661-49D2-4B5D-A180-73684EF289A4",
+              "key" : "Source line",
+              "value" : "18"
+            }
+          ],
+          "notes" : "",
+          "shape" : "roundedCard",
+          "subtitle" : "Route Table",
+          "symbolName" : "arrow.triangle.swap",
+          "tint" : "blue",
+          "title" : "Public Routes",
+          "width" : 192,
+          "x" : 96,
+          "y" : 272
+        },
+        {
+          "borderStyle" : "dashed",
+          "category" : "General",
+          "fillStyle" : "tinted",
+          "hasShadow" : false,
+          "height" : 208,
+          "id" : "72FFF17A-A278-4336-BE4F-5EA2FA456122",
+          "isHidden" : false,
+          "isLocked" : false,
+          "metadata" : [
+            {
+              "id" : "1EDE5A8A-F42C-498C-9668-DB7C2C745EA0",
+              "key" : "Terraform address",
+              "value" : "sha256:afacf6024ccf119eef8c6dd5a716dee427e4bb44560f0f849847922398671187"
+            },
+            {
+              "id" : "E3CCCB03-ADD2-478C-BE9B-76FC0D3854DD",
+              "key" : "Terraform type",
+              "value" : "aws_subnet"
+            },
+            {
+              "id" : "B2C2B720-F590-4879-B4EF-346D61E4DC9C",
+              "key" : "Terraform name",
+              "value" : "app"
+            },
+            {
+              "id" : "F8CABFED-BF54-49A6-BE32-874EC38DE3E4",
+              "key" : "Provider",
+              "value" : "aws"
+            },
+            {
+              "id" : "4DB45EFD-8006-44BE-A83B-BC59AFDAEC87",
+              "key" : "Region",
+              "value" : "us-east-1"
+            },
+            {
+              "id" : "74E16D36-EA5D-4F2E-9EE1-60B3F5113A38",
+              "key" : "Availability Zone",
+              "value" : "us-east-1a"
+            },
+            {
+              "id" : "1BBCFEF2-0FD3-4D40-8498-B399307DB953",
+              "key" : "CIDR",
+              "value" : "10.42.10.0\/24"
+            },
+            {
+              "id" : "7489AF14-4073-4269-BA40-4CD4529F323F",
+              "key" : "Source file",
+              "value" : "network.tf"
+            },
+            {
+              "id" : "5A4FACAA-EFDC-4434-8326-399D75538F42",
+              "key" : "Source line",
+              "value" : "33"
+            },
+            {
+              "id" : "15C1625F-AD11-4125-A7E7-C2FD2728C730",
+              "key" : "Tier",
+              "value" : "Application"
+            }
+          ],
+          "notes" : "",
+          "shape" : "container",
+          "subtitle" : "App Subnet · 10.42.10.0\/24 · us-east-1a",
+          "symbolName" : "rectangle.dashed",
+          "tint" : "purple",
+          "title" : "App 1A",
+          "width" : 288,
+          "x" : 1024,
+          "y" : 464
+        },
+        {
+          "borderStyle" : "solid",
+          "category" : "Devices",
+          "fillStyle" : "accentBar",
+          "hasShadow" : false,
+          "height" : 96,
+          "id" : "16BDA0E7-6C2C-46C2-8373-2073ABBD10A7",
+          "isHidden" : false,
+          "isLocked" : false,
+          "metadata" : [
+            {
+              "id" : "AB32DE02-315A-46A3-AF76-0778821D241E",
+              "key" : "Terraform address",
+              "value" : "sha256:a28f559c063ff06d0a186fb6aac28685c15b5b92562d2a238b7674085ffb5a2b"
+            },
+            {
+              "id" : "B5ED4469-CFBF-4DF9-BA6F-7871EBF0D98C",
+              "key" : "Terraform type",
+              "value" : "aws_instance"
+            },
+            {
+              "id" : "132DF88E-383F-40A6-B125-23EA696F142C",
+              "key" : "Terraform name",
+              "value" : "app"
+            },
+            {
+              "id" : "7FD4937C-5CCA-45BB-AA20-4DB6C215E812",
+              "key" : "Provider",
+              "value" : "aws"
+            },
+            {
+              "id" : "25A49BC3-C829-4995-B7AF-987F0646C942",
+              "key" : "Region",
+              "value" : "us-east-1"
+            },
+            {
+              "id" : "4C6CAEB2-62D0-48EC-97E0-2FF7538476AF",
+              "key" : "Instance type",
+              "value" : "t3.micro"
+            },
+            {
+              "id" : "2AA0C2BA-53F3-45A1-84BE-300AD7E9C2CF",
+              "key" : "Source file",
+              "value" : "services.tf"
+            },
+            {
+              "id" : "EC660DB0-F6FF-442A-AE61-7C0BAE04386F",
+              "key" : "Source line",
+              "value" : "64"
+            },
+            {
+              "id" : "D34D9225-C673-4638-99A1-C68DB394690B",
+              "key" : "Subnets",
+              "value" : "app 10.42.10.0\/24"
+            }
+          ],
+          "notes" : "",
+          "shape" : "roundedCard",
+          "subtitle" : "EC2 · t3.micro",
+          "symbolName" : "server.rack",
+          "tint" : "purple",
+          "title" : "App 01",
+          "width" : 192,
+          "x" : 1072,
+          "y" : 496
+        },
+        {
+          "borderStyle" : "dashed",
+          "category" : "General",
+          "fillStyle" : "tinted",
+          "hasShadow" : false,
+          "height" : 208,
+          "id" : "994AFA38-3084-43D5-86E0-06AC364D5C25",
+          "isHidden" : false,
+          "isLocked" : false,
+          "metadata" : [
+            {
+              "id" : "D999DE65-4E26-4661-9E92-0048C6AD988E",
+              "key" : "Terraform address",
+              "value" : "sha256:5148a9613e3aad5dac754cbf9aa338f78a1a86035f52498bf4e42f707bd45062"
+            },
+            {
+              "id" : "D7F72FC6-4F2D-4DED-AD36-A8889AD62643",
+              "key" : "Terraform type",
+              "value" : "aws_subnet"
+            },
+            {
+              "id" : "4743872E-1912-4C0C-8CB1-7E3BD195EDA5",
+              "key" : "Terraform name",
+              "value" : "app"
+            },
+            {
+              "id" : "3D4DB3CA-B936-4C42-8A0C-C65C7C7DBB30",
+              "key" : "Provider",
+              "value" : "aws"
+            },
+            {
+              "id" : "ED40420B-1B1A-47C1-845A-5E561B306146",
+              "key" : "Region",
+              "value" : "us-east-1"
+            },
+            {
+              "id" : "687AF804-A334-4019-8F49-0C7E8C338D41",
+              "key" : "Availability Zone",
+              "value" : "us-east-1b"
+            },
+            {
+              "id" : "5A513CAD-D8E0-4136-9ABD-215B2949AA5F",
+              "key" : "CIDR",
+              "value" : "10.42.11.0\/24"
+            },
+            {
+              "id" : "090B1DAC-6155-4032-8267-2C0D56DCDE32",
+              "key" : "Source file",
+              "value" : "network.tf"
+            },
+            {
+              "id" : "C2863658-1B98-48A4-ADE5-38659E47E115",
+              "key" : "Source line",
+              "value" : "33"
+            },
+            {
+              "id" : "B4953960-BE1E-491D-8A9E-72AF93121277",
+              "key" : "Tier",
+              "value" : "Application"
+            }
+          ],
+          "notes" : "",
+          "shape" : "container",
+          "subtitle" : "App Subnet · 10.42.11.0\/24 · us-east-1b",
+          "symbolName" : "rectangle.dashed",
+          "tint" : "purple",
+          "title" : "App 1B",
+          "width" : 288,
+          "x" : 1024,
+          "y" : 96
+        },
+        {
+          "borderStyle" : "solid",
+          "category" : "Devices",
+          "fillStyle" : "accentBar",
+          "hasShadow" : false,
+          "height" : 96,
+          "id" : "33BC4357-6946-4EED-9C74-D9961195A17A",
+          "isHidden" : false,
+          "isLocked" : false,
+          "metadata" : [
+            {
+              "id" : "0D365C93-3B67-4300-8AC2-16D15B030BFB",
+              "key" : "Terraform address",
+              "value" : "sha256:498b28a3efdc4efbd30cea989842f424bfc7435c7e4cfb65a0071063ec1d302d"
+            },
+            {
+              "id" : "BBCB814D-A5EC-4A38-A9E1-0D64855C435A",
+              "key" : "Terraform type",
+              "value" : "aws_instance"
+            },
+            {
+              "id" : "64BD29D9-3A2E-4BB2-B51D-9AE6C361257D",
+              "key" : "Terraform name",
+              "value" : "app"
+            },
+            {
+              "id" : "D6CD15B5-0E05-4CF0-9996-554936B74C91",
+              "key" : "Provider",
+              "value" : "aws"
+            },
+            {
+              "id" : "8D2986D7-B44E-4EC0-AE89-4F5FEB3530AC",
+              "key" : "Region",
+              "value" : "us-east-1"
+            },
+            {
+              "id" : "A1A8EED0-D3EC-4E86-9DFE-D08284BA12B6",
+              "key" : "Instance type",
+              "value" : "t3.micro"
+            },
+            {
+              "id" : "E4E98AEB-F719-42BD-A358-0A29C30BAD5C",
+              "key" : "Source file",
+              "value" : "services.tf"
+            },
+            {
+              "id" : "570C3619-8EC2-47D2-910F-CA750ACFF0B5",
+              "key" : "Source line",
+              "value" : "64"
+            },
+            {
+              "id" : "1CC874F6-5589-4F2F-91EE-2117EC9A820F",
+              "key" : "Subnets",
+              "value" : "app 10.42.11.0\/24"
+            }
+          ],
+          "notes" : "",
+          "shape" : "roundedCard",
+          "subtitle" : "EC2 · t3.micro",
+          "symbolName" : "server.rack",
+          "tint" : "purple",
+          "title" : "App 02",
+          "width" : 192,
+          "x" : 1072,
+          "y" : 128
+        },
+        {
+          "borderStyle" : "dashed",
+          "category" : "General",
+          "fillStyle" : "tinted",
+          "hasShadow" : false,
+          "height" : 96,
+          "id" : "1D910B14-672C-4459-BDA1-42855157A8C8",
+          "isHidden" : false,
+          "isLocked" : false,
+          "metadata" : [
+            {
+              "id" : "EA63090B-7BF4-427B-B0D4-11F0D73AFAE2",
+              "key" : "Terraform address",
+              "value" : "sha256:690f06f9ab0488365d636e2336928e52145406e951b6a28c4751cdd14ba6d609"
+            },
+            {
+              "id" : "418B4B0A-C092-4736-BED8-23DF33D8A815",
+              "key" : "Terraform type",
+              "value" : "aws_subnet"
+            },
+            {
+              "id" : "F9AADCDC-CCD4-48E7-BE42-F62D540BF3B7",
+              "key" : "Terraform name",
+              "value" : "db"
+            },
+            {
+              "id" : "97AFFE30-A947-4ACB-BE4E-BF3C2BF33BAF",
+              "key" : "Provider",
+              "value" : "aws"
+            },
+            {
+              "id" : "3D627AE6-C8DC-489B-9A04-1DC335B0EB1D",
+              "key" : "Region",
+              "value" : "us-east-1"
+            },
+            {
+              "id" : "EE36AA0C-C827-4084-8349-E8CD4453C6F3",
+              "key" : "Availability Zone",
+              "value" : "us-east-1a"
+            },
+            {
+              "id" : "672FDD55-72B5-474A-AC6A-9A9F496256DC",
+              "key" : "CIDR",
+              "value" : "10.42.20.0\/24"
+            },
+            {
+              "id" : "9720C1DE-B1FA-4CA0-9A3A-76A37775BDBD",
+              "key" : "Source file",
+              "value" : "network.tf"
+            },
+            {
+              "id" : "E0CEBDAB-D227-4CDC-9A17-02FAEC700E8B",
+              "key" : "Source line",
+              "value" : "40"
+            },
+            {
+              "id" : "1EA3F902-F644-4610-A476-2763953B22A5",
+              "key" : "Tier",
+              "value" : "Database"
+            }
+          ],
+          "notes" : "",
+          "shape" : "container",
+          "subtitle" : "DB Subnet · 10.42.20.0\/24 · us-east-1a",
+          "symbolName" : "rectangle.dashed",
+          "tint" : "orange",
+          "title" : "DB 1A",
+          "width" : 256,
+          "x" : 1376,
+          "y" : 520
+        },
+        {
+          "borderStyle" : "dashed",
+          "category" : "General",
+          "fillStyle" : "tinted",
+          "hasShadow" : false,
+          "height" : 96,
+          "id" : "3130D5A2-C670-44A1-9C04-CE7A97B13F66",
+          "isHidden" : false,
+          "isLocked" : false,
+          "metadata" : [
+            {
+              "id" : "8E660C16-3AEA-4158-B322-3695B3C94DA9",
+              "key" : "Terraform address",
+              "value" : "sha256:956c085293424d0f8579860db95b5049e2aea577f0503b19446da419830dd38b"
+            },
+            {
+              "id" : "D00DB12A-F211-48B4-B51F-FF9779AAA079",
+              "key" : "Terraform type",
+              "value" : "aws_subnet"
+            },
+            {
+              "id" : "ACBF16E5-9928-422D-812B-AB7BF741E4B1",
+              "key" : "Terraform name",
+              "value" : "db"
+            },
+            {
+              "id" : "7C278124-C201-49DD-8A76-3857CB9FFA91",
+              "key" : "Provider",
+              "value" : "aws"
+            },
+            {
+              "id" : "8D1EE88C-4EE0-4AF3-B0F0-E900DDEB24F3",
+              "key" : "Region",
+              "value" : "us-east-1"
+            },
+            {
+              "id" : "02E5B117-29E8-4E9B-BBA0-F64C709C4A37",
+              "key" : "Availability Zone",
+              "value" : "us-east-1b"
+            },
+            {
+              "id" : "DE9BDE43-2F1C-44C6-B7E4-77EF3CA113C6",
+              "key" : "CIDR",
+              "value" : "10.42.21.0\/24"
+            },
+            {
+              "id" : "AF85F077-B434-4C10-B787-2FFB63897DE3",
+              "key" : "Source file",
+              "value" : "network.tf"
+            },
+            {
+              "id" : "671644DB-1A4B-4066-9A91-267BD2F2D44A",
+              "key" : "Source line",
+              "value" : "40"
+            },
+            {
+              "id" : "583E4CA3-8E39-4EB4-824F-49C75BF49026",
+              "key" : "Tier",
+              "value" : "Database"
+            }
+          ],
+          "notes" : "",
+          "shape" : "container",
+          "subtitle" : "DB Subnet · 10.42.21.0\/24 · us-east-1b",
+          "symbolName" : "rectangle.dashed",
+          "tint" : "orange",
+          "title" : "DB 1B",
+          "width" : 256,
+          "x" : 1376,
+          "y" : 152
+        },
+        {
+          "borderStyle" : "dashed",
+          "category" : "General",
+          "fillStyle" : "tinted",
+          "hasShadow" : false,
+          "height" : 96,
+          "id" : "AE016755-27E5-4B8D-919C-D11E435BF096",
+          "isHidden" : false,
+          "isLocked" : false,
+          "metadata" : [
+            {
+              "id" : "5194436F-6DF7-4137-B75C-0B6907E87DF5",
+              "key" : "Terraform address",
+              "value" : "sha256:016e62e21d711205f0635adeb60885af30e6653310fd8bffbbebdfa3a5f06c0c"
+            },
+            {
+              "id" : "7E3E3A85-F2C1-496A-BA98-4B8C3C8EEC5A",
+              "key" : "Terraform type",
+              "value" : "aws_subnet"
+            },
+            {
+              "id" : "721445F3-B9A8-44DD-9D24-1760239B43C5",
+              "key" : "Terraform name",
+              "value" : "public"
+            },
+            {
+              "id" : "8F584087-04E9-4244-97A8-B75D68F6BC38",
+              "key" : "Provider",
+              "value" : "aws"
+            },
+            {
+              "id" : "F51C37A8-CCCB-4426-AF49-0352660F05FE",
+              "key" : "Region",
+              "value" : "us-east-1"
+            },
+            {
+              "id" : "5F17A1B9-ADF5-4B97-BC3C-254D1B853D0F",
+              "key" : "Availability Zone",
+              "value" : "us-east-1a"
+            },
+            {
+              "id" : "8929258B-E4FC-402B-92F1-05ACFEAFF0FE",
+              "key" : "CIDR",
+              "value" : "10.42.0.0\/24"
+            },
+            {
+              "id" : "DC7F4856-D42E-4C63-9835-90E35735FA1C",
+              "key" : "Source file",
+              "value" : "network.tf"
+            },
+            {
+              "id" : "2B3B2D2A-F086-49EB-B3D1-5F46ACCAE99B",
+              "key" : "Source line",
+              "value" : "26"
+            },
+            {
+              "id" : "618A1CD8-B9C7-4125-A854-D00D916BDD09",
+              "key" : "Network access",
+              "value" : "Public"
+            },
+            {
+              "id" : "F8A3261E-67C3-40B0-86F8-D29D0575D7C2",
+              "key" : "Explicit route table",
+              "value" : "public"
+            }
+          ],
+          "notes" : "",
+          "shape" : "container",
+          "subtitle" : "Public Subnet · 10.42.0.0\/24 · us-east-1a",
+          "symbolName" : "rectangle.dashed",
+          "tint" : "green",
+          "title" : "Public 1A",
+          "width" : 288,
+          "x" : 352,
+          "y" : 520
+        },
+        {
+          "borderStyle" : "dashed",
+          "category" : "General",
+          "fillStyle" : "tinted",
+          "hasShadow" : false,
+          "height" : 96,
+          "id" : "5C2D6F1A-69BB-4C90-8447-04664B211A8B",
+          "isHidden" : false,
+          "isLocked" : false,
+          "metadata" : [
+            {
+              "id" : "9DA3E78D-2607-4263-AC49-980AB338838D",
+              "key" : "Terraform address",
+              "value" : "sha256:20373e6ef34a814b796e9287ca1c2850ab05c6fb975bd61cea06d3cca2eed1ac"
+            },
+            {
+              "id" : "96495483-EC9D-4848-8A6B-A86ECF7EAE16",
+              "key" : "Terraform type",
+              "value" : "aws_subnet"
+            },
+            {
+              "id" : "445AE4BB-9FCB-4394-8F0F-C19E9F37C21E",
+              "key" : "Terraform name",
+              "value" : "public"
+            },
+            {
+              "id" : "6D27E965-0B24-4ED9-BF8E-A746F6D54D8F",
+              "key" : "Provider",
+              "value" : "aws"
+            },
+            {
+              "id" : "0FDC2D6C-3A79-4784-9D8F-E14E41810264",
+              "key" : "Region",
+              "value" : "us-east-1"
+            },
+            {
+              "id" : "E9394EDD-7B40-4490-A2AE-0E22AFA8B396",
+              "key" : "Availability Zone",
+              "value" : "us-east-1b"
+            },
+            {
+              "id" : "EB47F71E-0B2B-41A0-B4A8-F775BBC73A00",
+              "key" : "CIDR",
+              "value" : "10.42.1.0\/24"
+            },
+            {
+              "id" : "8ED9E81F-72DC-42F5-873F-B256E0BB4095",
+              "key" : "Source file",
+              "value" : "network.tf"
+            },
+            {
+              "id" : "685FDA35-6E19-4FAF-ACC4-577A79FC5C93",
+              "key" : "Source line",
+              "value" : "26"
+            },
+            {
+              "id" : "A6A19009-2989-45D8-8822-19377C55E142",
+              "key" : "Network access",
+              "value" : "Public"
+            },
+            {
+              "id" : "317058A8-C1D5-47B6-853B-43BF9B29D6B9",
+              "key" : "Explicit route table",
+              "value" : "public"
+            }
+          ],
+          "notes" : "",
+          "shape" : "container",
+          "subtitle" : "Public Subnet · 10.42.1.0\/24 · us-east-1b",
+          "symbolName" : "rectangle.dashed",
+          "tint" : "green",
+          "title" : "Public 1B",
+          "width" : 288,
+          "x" : 352,
+          "y" : 152
+        }
+      ]
+    }
+  ],
+  "schemaVersion" : 8
+}

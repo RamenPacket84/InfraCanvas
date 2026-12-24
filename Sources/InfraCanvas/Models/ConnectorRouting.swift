@@ -127,10 +127,29 @@ enum ConnectorRouter {
         style: ConnectorStyle,
         sourceRect: CGRect,
         targetRect: CGRect,
-        obstacleRects: [CGRect],
+        obstacleRects: @autoclosure () -> [CGRect],
         manualRoute: ManualConnectorRoute? = nil,
         parallelOffset: CGFloat = 0,
         options: ConnectorRoutingOptions = ConnectorRoutingOptions()
+    ) -> ConnectorRoute {
+        route(style: style, sourceRect: sourceRect, targetRect: targetRect,
+              manualRoute: manualRoute, parallelOffset: parallelOffset, options: options) { bounds in
+            obstacleRects().compactMap { rect in
+                guard let padded = inflatedObstacle(rect, options: options),
+                      padded.intersects(bounds) else { return nil }
+                return padded
+            }
+        }
+    }
+
+    static func route(
+        style: ConnectorStyle,
+        sourceRect: CGRect,
+        targetRect: CGRect,
+        manualRoute: ManualConnectorRoute?,
+        parallelOffset: CGFloat,
+        options: ConnectorRoutingOptions,
+        obstaclesIn: (CGRect) -> [CGRect]
     ) -> ConnectorRoute {
         if style == .orthogonal, let manualRoute, !manualRoute.waypoints.isEmpty {
             return manualOrthogonalRoute(
@@ -141,20 +160,13 @@ enum ConnectorRouter {
             )
         }
 
-        let obstacles = inflatedObstacles(from: obstacleRects, options: options)
-
         switch style {
         case .straight:
             return straightRoute(from: sourceRect, to: targetRect, parallelOffset: parallelOffset)
         case .curved:
             return curvedRoute(from: sourceRect, to: targetRect, parallelOffset: parallelOffset)
         case .orthogonal:
-            let nearbyObstacles = relevantObstacles(
-                from: obstacles,
-                sourceRect: sourceRect,
-                targetRect: targetRect,
-                options: options
-            )
+            let nearbyObstacles = obstaclesIn(routingBounds(sourceRect, targetRect, options: options))
             let simpleRoute = fallbackOrthogonalRoute(from: sourceRect, to: targetRect)
             if routeIsClear(simpleRoute, avoiding: nearbyObstacles) {
                 return simpleRoute
@@ -212,7 +224,8 @@ enum ConnectorRouter {
                 return completeRoute
             }
 
-            return fallbackOrthogonalRoute(from: sourceRect, to: targetRect)
+            return perimeterOrthogonalRoute(from: sourceRect, to: targetRect,
+                                             avoiding: nearbyObstacles, options: options) ?? simpleRoute
         }
     }
 
@@ -603,6 +616,8 @@ enum ConnectorRouter {
             yValues.insert(obstacle.maxY + options.channelPadding)
         }
 
+        // The path search is quadratic in grid points. Bound retries on scattered obstacles.
+        guard xValues.count <= 1024 / yValues.count else { return [] }
         var points: [CGPoint] = []
         for xValue in xValues {
             for yValue in yValues {
@@ -629,19 +644,20 @@ enum ConnectorRouter {
         }
 
         let stateCount = points.count * ConnectorAxis.stateCount
-        var distances = Array(repeating: CGFloat.greatestFiniteMagnitude, count: stateCount)
+        var distances = Array(repeating: CGFloat.infinity, count: stateCount)
         var visited = Array(repeating: false, count: stateCount)
         var previous = Array<RoutingState?>(repeating: nil, count: stateCount)
         let startState = RoutingState(pointIndex: startIndex, axis: .none)
         distances[startState.index] = 0
 
         while true {
-            guard let currentIndex = distances.indices
-                .filter({ !visited[$0] })
-                .min(by: { distances[$0] < distances[$1] }),
-                  distances[currentIndex].isFinite else {
-                break
+            var nearest: Int?
+            var minimum = CGFloat.infinity
+            for index in distances.indices where !visited[index] && distances[index] < minimum {
+                minimum = distances[index]
+                nearest = index
             }
+            guard let currentIndex = nearest else { break }
 
             visited[currentIndex] = true
             let current = RoutingState(index: currentIndex)
@@ -736,24 +752,13 @@ enum ConnectorRouter {
         return ConnectorRoute(points: compacted([start, CGPoint(x: start.x, y: midY), CGPoint(x: end.x, y: midY), end]))
     }
 
-    private static func inflatedObstacles(from rects: [CGRect], options: ConnectorRoutingOptions) -> [CGRect] {
-        rects
-            .map { $0.insetBy(dx: -options.obstaclePadding, dy: -options.obstaclePadding) }
-            .filter { !$0.isNull && !$0.isEmpty }
+    static func inflatedObstacle(_ rect: CGRect, options: ConnectorRoutingOptions) -> CGRect? {
+        let padded = rect.insetBy(dx: -options.obstaclePadding, dy: -options.obstaclePadding)
+        return padded.isNull || padded.isEmpty ? nil : padded
     }
 
-    private static func relevantObstacles(
-        from obstacles: [CGRect],
-        sourceRect: CGRect,
-        targetRect: CGRect,
-        options: ConnectorRoutingOptions
-    ) -> [CGRect] {
-        guard !obstacles.isEmpty else { return [] }
-
-        let routeBounds = sourceRect
-            .union(targetRect)
-            .insetBy(dx: -options.routingBoundsPadding, dy: -options.routingBoundsPadding)
-        return obstacles.filter { $0.intersects(routeBounds) }
+    static func routingBounds(_ source: CGRect, _ target: CGRect, options: ConnectorRoutingOptions) -> CGRect {
+        source.union(target).insetBy(dx: -options.routingBoundsPadding, dy: -options.routingBoundsPadding)
     }
 
     private static func prioritizedObstacles(

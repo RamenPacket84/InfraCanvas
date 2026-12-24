@@ -11,19 +11,26 @@ struct InfraCanvasApp: App {
     }
 
     var body: some Scene {
-        WindowGroup {
-            BoardWindowView(appDelegate: appDelegate)
+        WindowGroup(for: UUID.self) { $request in
+            BoardWindowView(appDelegate: appDelegate, request: request)
         }
         .windowStyle(.titleBar)
         .commands {
-            BoardCommands()
+            BoardCommands(appDelegate: appDelegate)
         }
     }
 }
 
 private struct BoardWindowView: View {
     let appDelegate: AppLifecycleDelegate
-    @StateObject private var boardStore = BoardStore()
+    @StateObject private var boardStore: BoardStore
+    private let imported: Bool
+
+    init(appDelegate: AppLifecycleDelegate, request: UUID?) {
+        self.appDelegate = appDelegate
+        imported = request != nil
+        _boardStore = StateObject(wrappedValue: appDelegate.takeDocument(request))
+    }
 
     var body: some View {
         ContentView()
@@ -32,6 +39,9 @@ private struct BoardWindowView: View {
             .frame(minWidth: 1080, minHeight: 720)
             .onAppear {
                 appDelegate.register(boardStore)
+                if imported && boardStore.hasSelection {
+                    DispatchQueue.main.async { boardStore.zoomToSelection(padding: 28) }
+                }
             }
             .onDisappear {
                 appDelegate.unregister(boardStore)
@@ -43,7 +53,22 @@ private struct BoardWindowView: View {
 }
 
 private struct BoardCommands: Commands {
+    let appDelegate: AppLifecycleDelegate
+    @Environment(\.openWindow) private var openWindow
     @FocusedObject private var boardStore: BoardStore?
+
+    private var importMenu: some View {
+        Menu("Import") {
+            Button("Mermaid…") { boardStore?.isShowingMermaidImport = true }
+                .disabled(boardStore == nil)
+            Button("Terraform Configuration…") {
+                appDelegate.terraform.begin(store: boardStore) { store in
+                    let id = appDelegate.stageDocument(store)
+                    openWindow(value: id)
+                }
+            }
+        }
+    }
 
     var body: some Commands {
         if let boardStore {
@@ -61,10 +86,14 @@ private struct BoardCommands: Commands {
                 Button("New Page") {
                     boardStore.addPage()
                 }
+                Divider()
+                Button("Open...") { boardStore.openBoard() }
+                    .keyboardShortcut("o", modifiers: [.command])
+                importMenu
             }
 
             CommandGroup(replacing: .undoRedo) {
-                Button("Undo") {
+                Button(boardStore.undoTitle) {
                     if let textView = activeNonInspectorTextView(for: boardStore),
                        textView.undoManager?.canUndo == true {
                         textView.undoManager?.undo()
@@ -75,7 +104,7 @@ private struct BoardCommands: Commands {
                 .keyboardShortcut("z", modifiers: [.command])
                 .disabled(!boardStore.canUndo && !boardStore.isTextInputFocused)
 
-                Button("Redo") {
+                Button(boardStore.redoTitle) {
                     if let textView = activeNonInspectorTextView(for: boardStore),
                        textView.undoManager?.canRedo == true {
                         textView.undoManager?.redo()
@@ -85,13 +114,6 @@ private struct BoardCommands: Commands {
                 }
                 .keyboardShortcut("z", modifiers: [.command, .shift])
                 .disabled(!boardStore.canRedo && !boardStore.isTextInputFocused)
-            }
-
-            CommandGroup(after: .newItem) {
-                Button("Open...") {
-                    boardStore.openBoard()
-                }
-                .keyboardShortcut("o", modifiers: [.command])
             }
 
             CommandGroup(replacing: .saveItem) {
@@ -126,11 +148,6 @@ private struct BoardCommands: Commands {
                     boardStore.exportMermaid()
                 }
 
-                Divider()
-
-                Button("Import from Mermaid...") {
-                    boardStore.isShowingMermaidImport = true
-                }
             }
 
             CommandGroup(replacing: .pasteboard) {
@@ -387,6 +404,8 @@ private struct BoardCommands: Commands {
                     NSWorkspace.shared.open(AIWorkflowGuide.aiWikiPageURL)
                 }
             }
+        } else {
+            CommandGroup(after: .newItem) { importMenu }
         }
     }
 
@@ -410,6 +429,20 @@ private enum ActiveTextResponder {
 
 @MainActor
 final class AppLifecycleDelegate: NSObject, NSApplicationDelegate {
+    let terraform = TerraformPresenter()
+    private var pendingDocuments: [UUID: BoardStore] = [:]
+
+    func stageDocument(_ store: BoardStore) -> UUID {
+        let id = UUID()
+        pendingDocuments[id] = store
+        return id
+    }
+
+    func takeDocument(_ id: UUID?) -> BoardStore {
+        guard let id, let prepared = pendingDocuments.removeValue(forKey: id) else { return BoardStore() }
+        return prepared
+    }
+
     private struct WeakBoardStore {
         weak var store: BoardStore?
     }

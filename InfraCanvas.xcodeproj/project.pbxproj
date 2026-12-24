@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		11A000000000000000000001 /* InfraCanvasApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11B000000000000000000001 /* InfraCanvasApp.swift */; };
 		11A000000000000000000002 /* DiagramModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11B000000000000000000002 /* DiagramModels.swift */; };
+		11A0000000000000000000F6 /* BoardDocumentValidator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11B0000000000000000000F6 /* BoardDocumentValidator.swift */; };
 		11A000000000000000000003 /* BoardStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11B000000000000000000003 /* BoardStore.swift */; };
 		11A000000000000000000004 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11B000000000000000000004 /* ContentView.swift */; };
 		11A000000000000000000005 /* InfraToolbar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11B000000000000000000005 /* InfraToolbar.swift */; };
@@ -24,17 +25,25 @@
 		11A00000000000000000000F /* SmartAlignment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11B000000000000000000012 /* SmartAlignment.swift */; };
 		11A000000000000000000010 /* SymbolPickerPopover.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11B000000000000000000013 /* SymbolPickerPopover.swift */; };
 		11A000000000000000000011 /* AutoLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11B000000000000000000014 /* AutoLayout.swift */; };
+		11A0000000000000000000F0 /* TerraformResourceMapper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11B0000000000000000000F0 /* TerraformResourceMapper.swift */; };
+		11A0000000000000000000F1 /* TerraformDiagramBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11B0000000000000000000F1 /* TerraformDiagramBuilder.swift */; };
+		11A0000000000000000000F4 /* TerraformPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11B0000000000000000000F4 /* TerraformPreview.swift */; };
+		11A0000000000000000000F2 /* TerraformRelationships.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11B0000000000000000000F2 /* TerraformRelationships.swift */; };
+		11A0000000000000000000F3 /* TerraformLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11B0000000000000000000F3 /* TerraformLayout.swift */; };
 		11A000000000000000000012 /* MermaidCodec.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11B000000000000000000015 /* MermaidCodec.swift */; };
 		11A000000000000000000013 /* BoardTemplates.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11B000000000000000000016 /* BoardTemplates.swift */; };
 		11A000000000000000000014 /* TemplateGallerySheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11B000000000000000000017 /* TemplateGallerySheet.swift */; };
+		11A0000000000000000000F5 /* TerraformImportSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11B0000000000000000000F5 /* TerraformImportSheet.swift */; };
 		11A000000000000000000015 /* PageTabBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11B000000000000000000018 /* PageTabBarView.swift */; };
 		11A000000000000000000016 /* AIWorkflowGuide.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11B000000000000000000019 /* AIWorkflowGuide.swift */; };
 		11A000000000000000000017 /* AIHelpSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11B00000000000000000001A /* AIHelpSheet.swift */; };
+		22A000000000000000000001 = {isa = PBXBuildFile; productRef = 22A000000000000000000002; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		11B000000000000000000001 /* InfraCanvasApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InfraCanvasApp.swift; sourceTree = "<group>"; };
 		11B000000000000000000002 /* DiagramModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiagramModels.swift; sourceTree = "<group>"; };
+		11B0000000000000000000F6 /* BoardDocumentValidator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardDocumentValidator.swift; sourceTree = "<group>"; };
 		11B000000000000000000003 /* BoardStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardStore.swift; sourceTree = "<group>"; };
 		11B000000000000000000004 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		11B000000000000000000005 /* InfraToolbar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InfraToolbar.swift; sourceTree = "<group>"; };
@@ -53,13 +62,31 @@
 		11B000000000000000000012 /* SmartAlignment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SmartAlignment.swift; sourceTree = "<group>"; };
 		11B000000000000000000013 /* SymbolPickerPopover.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SymbolPickerPopover.swift; sourceTree = "<group>"; };
 		11B000000000000000000014 /* AutoLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutoLayout.swift; sourceTree = "<group>"; };
+		11B0000000000000000000F0 /* TerraformResourceMapper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerraformResourceMapper.swift; sourceTree = "<group>"; };
+		11B0000000000000000000F1 /* TerraformDiagramBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerraformDiagramBuilder.swift; sourceTree = "<group>"; };
+		11B0000000000000000000F4 /* TerraformPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerraformPreview.swift; sourceTree = "<group>"; };
+		11B0000000000000000000F2 /* TerraformRelationships.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerraformRelationships.swift; sourceTree = "<group>"; };
+		11B0000000000000000000F3 /* TerraformLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerraformLayout.swift; sourceTree = "<group>"; };
 		11B000000000000000000015 /* MermaidCodec.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MermaidCodec.swift; sourceTree = "<group>"; };
 		11B000000000000000000016 /* BoardTemplates.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardTemplates.swift; sourceTree = "<group>"; };
 		11B000000000000000000017 /* TemplateGallerySheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TemplateGallerySheet.swift; sourceTree = "<group>"; };
+		11B0000000000000000000F5 /* TerraformImportSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerraformImportSheet.swift; sourceTree = "<group>"; };
 		11B000000000000000000018 /* PageTabBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PageTabBarView.swift; sourceTree = "<group>"; };
 		11B000000000000000000019 /* AIWorkflowGuide.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIWorkflowGuide.swift; sourceTree = "<group>"; };
 		11B00000000000000000001A /* AIHelpSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIHelpSheet.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+        22A000000000000000000003 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (22A000000000000000000001,); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin XCLocalSwiftPackageReference section */
+        22A000000000000000000004 = {isa = XCLocalSwiftPackageReference; relativePath = Packages/TerraformImport; };
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+        22A000000000000000000002 = {isa = XCSwiftPackageProductDependency; package = 22A000000000000000000004; productName = TerraformImport; };
+/* End XCSwiftPackageProductDependency section */
 
 /* Begin PBXGroup section */
 		11C000000000000000000001 = {
@@ -88,10 +115,16 @@
 			isa = PBXGroup;
 			children = (
 				11B000000000000000000002 /* DiagramModels.swift */,
+				11B0000000000000000000F6 /* BoardDocumentValidator.swift */,
 				11B00000000000000000000C /* SymbolCatalog.swift */,
 				11B00000000000000000000F /* ConnectorRouting.swift */,
 				11B000000000000000000012 /* SmartAlignment.swift */,
 				11B000000000000000000014 /* AutoLayout.swift */,
+				11B0000000000000000000F0 /* TerraformResourceMapper.swift */,
+				11B0000000000000000000F1 /* TerraformDiagramBuilder.swift */,
+				11B0000000000000000000F4 /* TerraformPreview.swift */,
+				11B0000000000000000000F2 /* TerraformRelationships.swift */,
+				11B0000000000000000000F3 /* TerraformLayout.swift */,
 				11B000000000000000000015 /* MermaidCodec.swift */,
 				11B000000000000000000016 /* BoardTemplates.swift */,
 				11B000000000000000000019 /* AIWorkflowGuide.swift */,
@@ -118,6 +151,7 @@
 				11B00000000000000000000E /* WindowCloseGuard.swift */,
 				11B000000000000000000013 /* SymbolPickerPopover.swift */,
 				11B000000000000000000017 /* TemplateGallerySheet.swift */,
+				11B0000000000000000000F5 /* TerraformImportSheet.swift */,
 				11B000000000000000000018 /* PageTabBarView.swift */,
 				11B00000000000000000001A /* AIHelpSheet.swift */,
 			);
@@ -156,7 +190,9 @@
 		11D000000000000000000001 /* InfraCanvas */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 11F000000000000000000003 /* Build configuration list for PBXNativeTarget "InfraCanvas" */;
+			packageProductDependencies = (22A000000000000000000002,);
 			buildPhases = (
+				22A000000000000000000003,
 				11E000000000000000000001 /* Sources */,
 				11E000000000000000000003 /* Resources */,
 			);
@@ -194,6 +230,7 @@
 			);
 			mainGroup = 11C000000000000000000001;
 			productRefGroup = 11C000000000000000000006 /* Products */;
+			packageReferences = (22A000000000000000000004,);
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
@@ -220,6 +257,7 @@
 			files = (
 				11A000000000000000000001 /* InfraCanvasApp.swift in Sources */,
 				11A000000000000000000002 /* DiagramModels.swift in Sources */,
+				11A0000000000000000000F6 /* BoardDocumentValidator.swift in Sources */,
 				11A000000000000000000003 /* BoardStore.swift in Sources */,
 				11A000000000000000000004 /* ContentView.swift in Sources */,
 				11A000000000000000000005 /* InfraToolbar.swift in Sources */,
@@ -234,9 +272,15 @@
 				11A00000000000000000000F /* SmartAlignment.swift in Sources */,
 				11A000000000000000000010 /* SymbolPickerPopover.swift in Sources */,
 				11A000000000000000000011 /* AutoLayout.swift in Sources */,
+				11A0000000000000000000F0 /* TerraformResourceMapper.swift in Sources */,
+				11A0000000000000000000F1 /* TerraformDiagramBuilder.swift in Sources */,
+				11A0000000000000000000F4 /* TerraformPreview.swift in Sources */,
+				11A0000000000000000000F2 /* TerraformRelationships.swift in Sources */,
+				11A0000000000000000000F3 /* TerraformLayout.swift in Sources */,
 				11A000000000000000000012 /* MermaidCodec.swift in Sources */,
 				11A000000000000000000013 /* BoardTemplates.swift in Sources */,
 				11A000000000000000000014 /* TemplateGallerySheet.swift in Sources */,
+				11A0000000000000000000F5 /* TerraformImportSheet.swift in Sources */,
 				11A000000000000000000015 /* PageTabBarView.swift in Sources */,
 				11A000000000000000000016 /* AIWorkflowGuide.swift in Sources */,
 				11A000000000000000000017 /* AIHelpSheet.swift in Sources */,
@@ -370,7 +414,7 @@
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 7;
+				CURRENT_PROJECT_VERSION = 8;
 				DEVELOPMENT_TEAM = ZTVWS9B36C;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = NO;
@@ -380,7 +424,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 0.3.1;
+				MARKETING_VERSION = 0.4.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.andrewbacon.InfraCanvas;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;
@@ -398,7 +442,7 @@
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 7;
+				CURRENT_PROJECT_VERSION = 8;
 				DEVELOPMENT_TEAM = ZTVWS9B36C;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = NO;
@@ -408,7 +452,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 0.3.1;
+				MARKETING_VERSION = 0.4.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.andrewbacon.InfraCanvas;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;

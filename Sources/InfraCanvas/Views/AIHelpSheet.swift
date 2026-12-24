@@ -162,7 +162,7 @@ struct AIHelpSheet: View {
                 stepCard(
                     number: 2,
                     title: "Paste directly into InfraCanvas",
-                    detail: "Choose File → Import Mermaid… in InfraCanvas and paste the Mermaid snippet. InfraCanvas automatically creates nodes, subgraphs, and connectors and lays them out for you."
+                    detail: "Choose File → Import → Mermaid… in InfraCanvas and paste the Mermaid snippet. InfraCanvas automatically creates nodes, subgraphs, and connectors and lays them out for you."
                 )
             }
 

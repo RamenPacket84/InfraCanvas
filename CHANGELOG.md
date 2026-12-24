@@ -2,6 +2,15 @@
 
 All notable changes to InfraCanvas will be documented here.
 
+## 0.4.0 - 2026-12-24
+
+- Import a local Terraform project or a single `.tf` file as an editable diagram. Preview AWS architecture or Terraform dependencies, review warnings and choose a new document, a new page or the current board.
+- Group resources by VPC and subnet, align Availability Zones and distinguish confirmed forwarding from possible dependencies. Import runs offline without Terraform or cloud credentials.
+- Find both Terraform and Mermaid under **File → Import**.
+- Improved routing performance on dense diagrams and preserved board settings when exporting a selection. Oversized PNG exports now offer safer alternatives.
+- Strengthened document validation, clipboard handling, undo history and page management.
+- Updated the macOS app to version `0.4.0` (build 8).
+
 ## 0.3.1 - 2026-12-24
 
 - **In-App AI Workflow Guide (`Help → Using AI with InfraCanvas…`)**: Added a native Help tutorial covering both AI CLI/coding agents and Web/Desktop AI chat + Mermaid import workflows, with example prompts and direct links to the GitHub Wiki.

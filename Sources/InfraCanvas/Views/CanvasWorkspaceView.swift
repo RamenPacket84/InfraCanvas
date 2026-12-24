@@ -138,6 +138,7 @@ private struct CanvasFindBar: View {
 }
 
 private struct ViewportBadge: View {
+    @State private var showingNotices = false
     @EnvironmentObject private var boardStore: BoardStore
 
     var body: some View {
@@ -147,6 +148,27 @@ private struct ViewportBadge: View {
             Divider()
                 .frame(height: 14)
             Text(boardStore.zoom, format: .percent.precision(.fractionLength(0)))
+            if let receipt = boardStore.terraformReceipt {
+                Text(receipt.status)
+                    .task(id: receipt.id) {
+                        try? await Task.sleep(for: .seconds(10))
+                        if !Task.isCancelled && !showingNotices && boardStore.terraformReceipt?.id == receipt.id {
+                            boardStore.terraformReceipt = nil
+                        }
+                    }
+                if receipt.hasWarnings {
+                    Button { showingNotices = true } label: {
+                        Image(systemName: "exclamationmark.triangle").foregroundStyle(.orange)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Review Terraform import diagnostics")
+                    .popover(isPresented: $showingNotices) {
+                        ScrollView { Text(receipt.details).textSelection(.enabled).padding() }
+                            .frame(width: 340, height: 180)
+                            .onDisappear { boardStore.terraformReceipt = nil }
+                    }
+                }
+            }
         }
         .font(.system(.caption, design: .rounded).weight(.medium))
         .foregroundStyle(.secondary)
@@ -1190,7 +1212,9 @@ final class InfraCanvasNSView: NSView, NSTextFieldDelegate {
         context.saveGState()
         defer { context.restoreGState() }
 
+        var centers: [DiagramNode.ID: CGPoint] = [:]
         for node in boardStore.board.nodes {
+            centers[node.id] = metrics.mapPoint(worldRect(for: node).center)
             let nodeRect = metrics.mapRect(worldRect(for: node))
             let visibleRect = CGRect(
                 x: nodeRect.minX,
@@ -1206,12 +1230,9 @@ final class InfraCanvasNSView: NSView, NSTextFieldDelegate {
         context.setStrokeColor(NSColor.secondaryLabelColor.withAlphaComponent(0.36).cgColor)
         context.setLineWidth(1)
         for edge in boardStore.board.edges {
-            guard let source = boardStore.board.nodes.first(where: { $0.id == edge.sourceNodeID }),
-                  let target = boardStore.board.nodes.first(where: { $0.id == edge.targetNodeID }) else {
-                continue
-            }
-            context.move(to: metrics.mapPoint(worldRect(for: source).center))
-            context.addLine(to: metrics.mapPoint(worldRect(for: target).center))
+            guard let source = centers[edge.sourceNodeID], let target = centers[edge.targetNodeID] else { continue }
+            context.move(to: source)
+            context.addLine(to: target)
         }
         context.strokePath()
 

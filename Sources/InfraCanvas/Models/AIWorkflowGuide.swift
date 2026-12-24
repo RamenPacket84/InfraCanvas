@@ -113,7 +113,7 @@ enum AIWorkflowGuide {
 
     static var mermaidStarterPrompt: String {
         """
-        Generate a clean Mermaid flowchart (`flowchart LR` or `flowchart TD`) for my diagram so I can paste it into InfraCanvas via File -> Import Mermaid...
+        Generate a clean Mermaid flowchart (`flowchart LR` or `flowchart TD`) for my diagram so I can paste it into InfraCanvas via File -> Import -> Mermaid…
         Keep node labels concise, group related components in `subgraph` blocks, and label every edge clearly.
 
         My diagram request:

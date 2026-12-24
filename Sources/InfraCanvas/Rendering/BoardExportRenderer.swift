@@ -104,6 +104,7 @@ struct BoardExportOptions: Equatable {
 }
 
 enum BoardExportError: LocalizedError {
+    case invalidPNGDimensions
     case couldNotCreateImage
     case couldNotEncodePNG
     case couldNotCreatePDF
@@ -111,6 +112,8 @@ enum BoardExportError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
+        case .invalidPNGDimensions:
+            "This diagram cannot be rendered at the requested PNG size. Lower the resolution, export a smaller selection, or use PDF or SVG."
         case .couldNotCreateImage:
             "InfraCanvas could not create the export image."
         case .couldNotEncodePNG:
@@ -120,6 +123,33 @@ enum BoardExportError: LocalizedError {
         case .couldNotEncodeSVG:
             "InfraCanvas could not encode the SVG export."
         }
+    }
+}
+
+/// Limit the uncompressed RGBA surface. Encoding and clipboard conversions need additional memory.
+struct PNGDimensions {
+    let width: Int
+    let height: Int
+    let bytesPerRow: Int
+    let scale: CGFloat
+
+    init(size: CGSize, scale: CGFloat) throws {
+        let effectiveScale = min(max(scale, 1), 4)
+        guard scale.isFinite, scale > 0,
+              let width = Int(exactly: ceil(size.width * effectiveScale)),
+              let height = Int(exactly: ceil(size.height * effectiveScale)),
+              (1...32_768).contains(width), (1...32_768).contains(height) else {
+            throw BoardExportError.invalidPNGDimensions
+        }
+        // Both dimensions are bounded before multiplying, even on extreme world coordinates.
+        let row = width * 4
+        guard height <= (256 * 1024 * 1024) / row else {
+            throw BoardExportError.invalidPNGDimensions
+        }
+        self.width = width
+        self.height = height
+        self.bytesPerRow = row
+        self.scale = effectiveScale
     }
 }
 
@@ -204,21 +234,20 @@ struct BoardExportRenderer {
     }
 
     func pngData() throws -> Data {
+        guard options.padding.isFinite, options.padding >= 0 else { throw BoardExportError.invalidPNGDimensions }
         let size = exportSize
-        let effectiveScale = min(max(options.scale, 1), 4)
-        let pixelsWide = max(Int(ceil(size.width * effectiveScale)), 1)
-        let pixelsHigh = max(Int(ceil(size.height * effectiveScale)), 1)
+        let pixels = try PNGDimensions(size: size, scale: options.scale)
 
         guard let representation = NSBitmapImageRep(
             bitmapDataPlanes: nil,
-            pixelsWide: pixelsWide,
-            pixelsHigh: pixelsHigh,
+            pixelsWide: pixels.width,
+            pixelsHigh: pixels.height,
             bitsPerSample: 8,
             samplesPerPixel: 4,
             hasAlpha: true,
             isPlanar: false,
             colorSpaceName: .deviceRGB,
-            bytesPerRow: 0,
+            bytesPerRow: pixels.bytesPerRow,
             bitsPerPixel: 0
         ) else {
             throw BoardExportError.couldNotCreateImage
@@ -233,8 +262,8 @@ struct BoardExportRenderer {
         performWithAppearance {
             NSGraphicsContext.saveGraphicsState()
             NSGraphicsContext.current = graphicsContext
-            graphicsContext.cgContext.scaleBy(x: effectiveScale, y: effectiveScale)
-            draw(in: CGRect(origin: .zero, size: size), symbolRenderScale: effectiveScale)
+            graphicsContext.cgContext.scaleBy(x: pixels.scale, y: pixels.scale)
+            draw(in: CGRect(origin: .zero, size: size), symbolRenderScale: pixels.scale)
             NSGraphicsContext.restoreGraphicsState()
         }
 
@@ -592,7 +621,9 @@ struct BoardExportRenderer {
                     svgY: svgY
                 )
                 lines.append("    <path d=\"\(pathData)\" fill=\"none\" stroke=\"\(stroke)\" stroke-width=\"\(fmt(edge.kind.lineWidth))\" stroke-linecap=\"round\" stroke-linejoin=\"round\"\(dashAttr) />")
-                priorVerticalSegments.append(contentsOf: route.segments.filter { $0.axis == .vertical })
+                if board.lineJumpsEnabled {
+                    priorVerticalSegments.append(contentsOf: route.segments.filter { $0.axis == .vertical })
+                }
             } else {
                 let pointsAttr = route.points.map { "\(fmt(svgX($0.x))),\(fmt(svgY($0.y)))" }.joined(separator: " ")
                 lines.append("    <polyline points=\"\(pointsAttr)\" fill=\"none\" stroke=\"\(stroke)\" stroke-width=\"\(fmt(edge.kind.lineWidth))\" stroke-linecap=\"round\" stroke-linejoin=\"round\"\(dashAttr) />")

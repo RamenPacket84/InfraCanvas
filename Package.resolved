@@ -1,0 +1,24 @@
+{
+  "originHash" : "92b728593c20d01679e37291d971df1e6e29a51d0580db85147676656a095b77",
+  "pins" : [
+    {
+      "identity" : "tree-sitter",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/tree-sitter/tree-sitter",
+      "state" : {
+        "revision" : "da6fe9beb4f7f67beb75914ca8e0d48ae48d6406",
+        "version" : "0.25.10"
+      }
+    },
+    {
+      "identity" : "tree-sitter-hcl",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/tree-sitter-grammars/tree-sitter-hcl",
+      "state" : {
+        "revision" : "fad991865fee927dd1de5e172fb3f08ac674d914",
+        "version" : "1.2.0"
+      }
+    }
+  ],
+  "version" : 3
+}

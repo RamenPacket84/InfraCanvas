@@ -10,14 +10,17 @@ let package = Package(
     products: [
         .executable(name: "InfraCanvas", targets: ["InfraCanvas"])
     ],
+    dependencies: [.package(path: "Packages/TerraformImport")],
     targets: [
         .executableTarget(
             name: "InfraCanvas",
+            dependencies: ["TerraformImport"],
             exclude: ["Resources"]
         ),
         .testTarget(
             name: "InfraCanvasTests",
-            dependencies: ["InfraCanvas"]
+            dependencies: ["InfraCanvas", "TerraformImport"],
+            resources: [.copy("Fixtures")]
         )
     ]
 )

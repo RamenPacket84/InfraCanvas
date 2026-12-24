@@ -165,6 +165,23 @@ final class ConnectorRoutingTests: XCTestCase {
         }
     }
 
+    func testDenseGridFallsBackToClearPerimeter() {
+        let source = CGRect(x: 0, y: 0, width: 100, height: 80)
+        let target = source.offsetBy(dx: 4000, dy: 0)
+        let obstacles = (0..<80).map { index in
+            CGRect(x: 200 + CGFloat(index) * 44, y: CGFloat(index) - 40, width: 20, height: 100)
+        }
+        var options = testOptions
+        options.maximumObstacleCount = obstacles.count
+        let route = ConnectorRouter.route(style: .orthogonal, sourceRect: source, targetRect: target,
+                                          obstacleRects: obstacles, options: options)
+        XCTAssertGreaterThan(route.points.count, 2)
+        for obstacle in obstacles {
+            let padded = obstacle.insetBy(dx: -options.obstaclePadding, dy: -options.obstaclePadding)
+            XCTAssertFalse(route.segments.contains { segmentIntersects($0, padded) })
+        }
+    }
+
     private var testOptions: ConnectorRoutingOptions {
         ConnectorRoutingOptions(
             obstaclePadding: 8,

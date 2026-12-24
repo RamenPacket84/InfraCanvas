@@ -15,6 +15,7 @@ final class BoardStore: ObservableObject {
     @Published private(set) var lastFileError: String?
     @Published var isShowingTemplateGallery = false
     @Published var isShowingMermaidImport = false
+    @Published var isShowingAIHelp = false
     @Published var isFindBarPresented = false
     @Published var selectedNodeID: DiagramNode.ID?
     @Published var selectedNodeIDs: Set<DiagramNode.ID> = []

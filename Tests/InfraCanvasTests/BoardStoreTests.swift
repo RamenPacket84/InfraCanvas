@@ -1963,6 +1963,23 @@ final class BoardStoreTests: XCTestCase {
         }
     }
 
+    func testAIWorkflowGuideStarterPromptMatchesCurrentSchemaAndEnums() {
+        let prompt = AIWorkflowGuide.starterPrompt
+        XCTAssertTrue(prompt.contains("\"schemaVersion\": \(BoardDocument.currentSchemaVersion)"))
+
+        for shape in NodeShape.allCases {
+            XCTAssertTrue(prompt.contains(shape.rawValue), "Missing shape \(shape.rawValue) in AI starter prompt")
+        }
+        for kind in ConnectorKind.allCases {
+            XCTAssertTrue(prompt.contains(kind.rawValue), "Missing connector kind \(kind.rawValue) in AI starter prompt")
+        }
+        for category in ComponentCategory.allCases {
+            XCTAssertTrue(prompt.contains(category.rawValue), "Missing category \(category.rawValue) in AI starter prompt")
+        }
+        XCTAssertFalse(AIWorkflowGuide.examplePrompts.isEmpty)
+        XCTAssertFalse(AIWorkflowGuide.mermaidStarterPrompt.isEmpty)
+    }
+
     private func testNode(
         title: String,
         x: Double = 10,

@@ -2,6 +2,12 @@
 
 All notable changes to InfraCanvas will be documented here.
 
+## 0.3.1 - 2026-12-24
+
+- **In-App AI Workflow Guide (`Help → Using AI with InfraCanvas…`)**: Added a native Help tutorial covering both AI CLI/coding agents and Web/Desktop AI chat + Mermaid import workflows, with example prompts and direct links to the GitHub Wiki.
+- **One-Click AI Starter Prompt (`Help → Copy AI Starter Prompt`)**: Copies a self-contained, schema-synced `.infracanvas` v8 prompt and layout guide so any AI assistant can generate clean, uncluttered boards without API keys or cloning the repository.
+- Updated the macOS app to version `0.3.1` (build 7).
+
 ## 0.3.0 - 2026-12-08
 
 - **Visual Primitives & Zones**: Added 8 node shapes (Card, Rectangle, Pill, Diamond, Cylinder, Callout, Text Label, and Zone/Container), accent bars, solid/tinted/plain fill styles, border styles, optional shadows, persistent framed groups, and a searchable SF Symbol picker.

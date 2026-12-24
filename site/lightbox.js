@@ -46,7 +46,11 @@
     });
 
     if (stageSource) {
-      stageSource.srcset = slide.webp;
+      if (slide.webp) {
+        stageSource.srcset = slide.webp;
+      } else {
+        stageSource.removeAttribute("srcset");
+      }
     }
     if (stageImage) {
       stageImage.src = slide.src;
@@ -99,7 +103,11 @@
     lightboxIndex = safeIndex;
 
     if (lightboxSource) {
-      lightboxSource.srcset = slide.webp;
+      if (slide.webp) {
+        lightboxSource.srcset = slide.webp;
+      } else {
+        lightboxSource.removeAttribute("srcset");
+      }
     }
     if (lightboxImage) {
       lightboxImage.src = slide.src;

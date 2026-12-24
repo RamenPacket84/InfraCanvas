@@ -28,6 +28,8 @@
 		11A000000000000000000013 /* BoardTemplates.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11B000000000000000000016 /* BoardTemplates.swift */; };
 		11A000000000000000000014 /* TemplateGallerySheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11B000000000000000000017 /* TemplateGallerySheet.swift */; };
 		11A000000000000000000015 /* PageTabBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11B000000000000000000018 /* PageTabBarView.swift */; };
+		11A000000000000000000016 /* AIWorkflowGuide.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11B000000000000000000019 /* AIWorkflowGuide.swift */; };
+		11A000000000000000000017 /* AIHelpSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11B00000000000000000001A /* AIHelpSheet.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -55,6 +57,8 @@
 		11B000000000000000000016 /* BoardTemplates.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardTemplates.swift; sourceTree = "<group>"; };
 		11B000000000000000000017 /* TemplateGallerySheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TemplateGallerySheet.swift; sourceTree = "<group>"; };
 		11B000000000000000000018 /* PageTabBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PageTabBarView.swift; sourceTree = "<group>"; };
+		11B000000000000000000019 /* AIWorkflowGuide.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIWorkflowGuide.swift; sourceTree = "<group>"; };
+		11B00000000000000000001A /* AIHelpSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIHelpSheet.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -90,6 +94,7 @@
 				11B000000000000000000014 /* AutoLayout.swift */,
 				11B000000000000000000015 /* MermaidCodec.swift */,
 				11B000000000000000000016 /* BoardTemplates.swift */,
+				11B000000000000000000019 /* AIWorkflowGuide.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -114,6 +119,7 @@
 				11B000000000000000000013 /* SymbolPickerPopover.swift */,
 				11B000000000000000000017 /* TemplateGallerySheet.swift */,
 				11B000000000000000000018 /* PageTabBarView.swift */,
+				11B00000000000000000001A /* AIHelpSheet.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -232,6 +238,8 @@
 				11A000000000000000000013 /* BoardTemplates.swift in Sources */,
 				11A000000000000000000014 /* TemplateGallerySheet.swift in Sources */,
 				11A000000000000000000015 /* PageTabBarView.swift in Sources */,
+				11A000000000000000000016 /* AIWorkflowGuide.swift in Sources */,
+				11A000000000000000000017 /* AIHelpSheet.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -362,7 +370,7 @@
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 6;
+				CURRENT_PROJECT_VERSION = 7;
 				DEVELOPMENT_TEAM = ZTVWS9B36C;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = NO;
@@ -372,7 +380,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 0.3.0;
+				MARKETING_VERSION = 0.3.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.andrewbacon.InfraCanvas;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;
@@ -390,7 +398,7 @@
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 6;
+				CURRENT_PROJECT_VERSION = 7;
 				DEVELOPMENT_TEAM = ZTVWS9B36C;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = NO;
@@ -400,7 +408,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 0.3.0;
+				MARKETING_VERSION = 0.3.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.andrewbacon.InfraCanvas;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;

@@ -367,6 +367,26 @@ private struct BoardCommands: Commands {
                 .keyboardShortcut("[", modifiers: [.command, .shift])
                 .disabled(!boardStore.canReorderSelection)
             }
+
+            CommandGroup(replacing: .help) {
+                Button("Using AI with InfraCanvas…") {
+                    boardStore.isShowingAIHelp = true
+                }
+
+                Button("Copy AI Starter Prompt") {
+                    AIWorkflowGuide.copyToPasteboard(AIWorkflowGuide.starterPrompt)
+                }
+
+                Divider()
+
+                Button("InfraCanvas Wiki on GitHub") {
+                    NSWorkspace.shared.open(AIWorkflowGuide.wikiURL)
+                }
+
+                Button("AI Guide on GitHub Wiki") {
+                    NSWorkspace.shared.open(AIWorkflowGuide.aiWikiPageURL)
+                }
+            }
         }
     }
 

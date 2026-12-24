@@ -43,5 +43,9 @@ struct ContentView: View {
             MermaidImportSheet()
                 .environmentObject(boardStore)
         }
+        .sheet(isPresented: $boardStore.isShowingAIHelp) {
+            AIHelpSheet()
+                .environmentObject(boardStore)
+        }
     }
 }

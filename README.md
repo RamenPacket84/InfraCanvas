@@ -1,95 +1,45 @@
 # InfraCanvas
 
-InfraCanvas is a native, local-first macOS diagramming app for mapping cloud architectures, network topologies, workflows, and connected ideas.
+InfraCanvas is a native, local-first macOS diagramming app for mapping cloud architectures, network topologies, workflows, and connected ideas—without subscriptions, cloud accounts, or lock-in.
 
-[Website](https://infra-canvas.com) · [Wiki](https://github.com/RamenPacket84/InfraCanvas/wiki) · [Screenshots](https://github.com/RamenPacket84/InfraCanvas/wiki/Screenshots) · [Releases](https://github.com/RamenPacket84/InfraCanvas/releases)
+[Website](https://infra-canvas.com) · [Wiki](https://github.com/RamenPacket84/InfraCanvas/wiki) · [Screenshots](https://github.com/RamenPacket84/InfraCanvas/wiki/Home#screenshots) · [Using AI](https://github.com/RamenPacket84/InfraCanvas/wiki/Home#using-ai-with-infracanvas) · [Releases](https://github.com/RamenPacket84/InfraCanvas/releases)
+
+![InfraCanvas Cloud Web Architecture](site/assets/cloud-web-architecture.png)
+
+## Highlights
+
+- **Native & Local-First**: Built in Swift and SwiftUI for macOS 14+, storing boards as portable, Git-friendly JSON `.infracanvas` files.
+- **220+ Components & Visual Primitives**: Searchable catalog, 8 shapes (cards, rectangles, pills, diamonds, cylinders, callouts, text labels, and persistent VPC/subnet zones), framed groups, and Shape Data metadata.
+- **Smart Connectors**: Straight, curved Bezier, and obstacle-aware rounded-elbow connectors with line jumps, custom arrowheads, typed links (`Ethernet`, `Wi-Fi`, `Fiber`, `VPN`, `Power`, `Dependency`), and manual bend points.
+- **Direct Canvas Editing**: Drag-and-drop placement, hover connection ports, inline editing, 8 resize handles, smart alignment guides, hierarchical auto-layout, multi-page boards, Outline sidebar, Find on Canvas (`⌘F`), and an interactive minimap.
+- **Export & Interop**: Export boards or selections to **PNG**, **PDF**, or **SVG** (Light, Dark, Solid, Grid, or Transparent), copy directly to clipboard, and import/export **Mermaid** flowcharts.
+- **Bring Your Own AI**: Built-in **Help → Using AI with InfraCanvas…** guide and one-click schema starter prompt so you can generate or refine `.infracanvas` boards with any AI assistant—no API keys required.
 
 ## Download
 
-Download the latest Developer ID signed and Apple-notarized release from [GitHub Releases](https://github.com/RamenPacket84/InfraCanvas/releases/latest).
-
-InfraCanvas requires macOS 14.0 or later.
-
-To install it:
+Download the latest Developer ID signed and Apple-notarized release from [GitHub Releases](https://github.com/RamenPacket84/InfraCanvas/releases/latest) (requires **macOS 14.0 or later**).
 
 1. Download the latest `.dmg` file.
 2. Open the disk image.
-3. Drag InfraCanvas to the Applications folder.
+3. Drag **InfraCanvas** into your **Applications** folder.
 
-## Features
+## Documentation
 
-- Searchable component catalog with 220+ templates plus a board Outline sidebar with lock/hide controls and Shape Data metadata fields.
-- Rich visual primitives: cards, rectangles, pills, decision diamonds, database cylinders, callouts, borderless text labels, and persistent VPC/subnet containers & framed groups.
-- Multi-page `.infracanvas` documents, starter template gallery, and Find on Canvas (`Command-F`).
-- Straight, curved Bezier, and obstacle-aware rounded-elbow connectors with line jumps, custom start/end arrowheads, wrapped labels, typed link styles, and manual bend points.
-- Infinite canvas with drag-and-drop from catalog, double-click inline editing, 8 resize handles, hover connection ports, smart alignment guides, hierarchical auto-layout, and an interactive minimap navigator.
-- Save and open `.infracanvas` board files; import and export Mermaid flowcharts.
-- Export boards or selections as PNG, PDF, or SVG (with Light, Dark, Solid, Grid, or Transparent background options), or copy directly as PNG, SVG, or Mermaid.
-- Undo and redo for editing, layout, connectors, grouping, and deletion.
-- Dot-grid or solid canvas backgrounds.
+Full guides, shortcuts, and screenshots live in the [InfraCanvas Wiki](https://github.com/RamenPacket84/InfraCanvas/wiki):
 
-## Quick Start
+- [Getting Started](https://github.com/RamenPacket84/InfraCanvas/wiki/Home#getting-started) — installation, quick start, and connector styles
+- [Canvas Tips](https://github.com/RamenPacket84/InfraCanvas/wiki/Home#canvas-tips) & [Keyboard Shortcuts](https://github.com/RamenPacket84/InfraCanvas/wiki/Home#keyboard-shortcuts)
+- [Using AI with InfraCanvas](https://github.com/RamenPacket84/InfraCanvas/wiki/Home#using-ai-with-infracanvas) — CLI agents, web chat, Mermaid import, and schema starter prompt
+- [Screenshots](https://github.com/RamenPacket84/InfraCanvas/wiki/Home#screenshots) · [Releases](https://github.com/RamenPacket84/InfraCanvas/wiki/Home#releases) · [Troubleshooting](https://github.com/RamenPacket84/InfraCanvas/wiki/Home#troubleshooting) · [Roadmap](https://github.com/RamenPacket84/InfraCanvas/wiki/Home#roadmap)
 
-1. Start from a blank board or choose **File → New from Template…** (`Shift-Command-T`) for a starter architecture, network, or incident response diagram.
-2. Drag components from the left catalog onto the canvas (or click to place them) and resize from any of the 8 corner or edge handles.
-3. Hover over a component and drag from an outer connection port to wire directly to another component—or press `C` to use the **Connect** tool.
-4. Double-click any title, subtitle, or connector label to edit inline, or select components and connectors to customize shapes, fills, symbols, arrowheads, and Shape Data in the Inspector.
-5. Save your multi-page board with **File → Save** (`Command-S`), or export to PNG, PDF, SVG, or Mermaid.
+## Building from Source
 
-To add a connector bend, right-click an elbow connector and choose **Add Bend Here**. Drag the bend handle to reposition it, or choose **Reset to Automatic Route** to return to automatic routing.
+```bash
+swift build
+swift test
+```
 
-## Keyboard Shortcuts
-
-| Shortcut | Action |
-| --- | --- |
-| `Command-N` | New board |
-| `Shift-Command-T` | New from template |
-| `Command-O` | Open a board |
-| `Command-F` | Find on canvas |
-| `Command-S` | Save |
-| `Shift-Command-S` | Save As |
-| `Command-E` | Export as PNG |
-| `Shift-Command-E` | Export as PDF |
-| `Option-Command-E` | Export as SVG |
-| `Command-C` / `Command-X` / `Command-V` | Copy / cut / paste |
-| `Shift-Command-C` | Copy board or selection as PNG |
-| `Command-A` | Select all components |
-| `Command-D` | Duplicate selection |
-| `Command-Z` / `Shift-Command-Z` | Undo / redo |
-| `Command-L` | Connect two selected components |
-| `Shift-Command-N` | Add a component |
-| `Command-+` / `Command--` | Zoom in / out |
-| `Command-0` | Reset the view |
-| `Command-1` | Zoom to fit all components |
-| `Command-2` | Zoom to selection |
-| `Command-'` | Toggle snap to grid |
-| `Escape` | Cancel connection / return to Select / clear selection |
-| `V` / `H` / `C` | Switch to Select / Pan / Connect tool |
-| `Space` (hold) | Temporarily pan the canvas |
-| `Arrow Keys` | Nudge selection |
-| `Shift-Arrow Keys` | Nudge by one grid step |
-| `Command-G` / `Shift-Command-G` | Group / ungroup selection |
-| `Command-]` / `Command-[` | Bring forward / send backward |
-| `Shift-Command-]` / `Shift-Command-[` | Bring to front / send to back |
-| `Delete` | Delete the selection |
-
-## Canvas Tips
-
-- Drag components directly from the catalog onto the canvas, or click to place them.
-- Double-click a component title, subtitle, or connector label to edit it inline.
-- Hover over a component and drag from any outer connection port to wire directly to another component.
-- Drag empty canvas space to marquee-select components (hold `Shift` to add to the current selection).
-- Pan using two-finger trackpad scroll, holding `Space` while dragging, middle-mouse dragging, the Pan tool (`H`), or clicking/dragging the minimap.
-- Use the scroll wheel to zoom. On a trackpad, hold `Option` while scrolling to zoom instead of pan.
-- Resize from any of the 8 corner or edge handles; hold `Shift` on a corner handle to preserve proportions.
-- Hold `Option` while dragging or resizing to bypass snap-to-grid and smart alignment guides for that gesture.
-- Use the toolbar or Canvas menu to switch between dot-grid and solid backgrounds, or toggle connector line jumps in the Board Inspector.
-- Select a connector to edit its label, start/end arrowheads, visibility, link type, and Straight/Curved/Elbow routing style.
-- Right-click components, connectors, groups, or empty canvas space for additional actions (including Bulk Style, Align/Distribute, Lock/Hide, and Copy as PNG/SVG).
-
-## File Format
-
-Boards are saved as portable, Git-friendly JSON `.infracanvas` files (supporting multiple pages, zones, styles, and Shape Data metadata) and can be shared with other InfraCanvas users. You can also import and export Mermaid flowcharts from the **File** and **Edit** menus.
+You can also open `InfraCanvas.xcodeproj` in Xcode to build and run the macOS app bundle.
 
 ## License
 

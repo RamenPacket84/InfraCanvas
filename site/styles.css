@@ -489,7 +489,7 @@ code {
 
 .thumb-strip {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 0.72rem;
   margin-top: 0.95rem;
 }
@@ -527,7 +527,7 @@ code {
   height: auto;
   aspect-ratio: 16 / 10;
   object-fit: cover;
-  object-position: top center;
+  object-position: center;
   border-radius: 5px;
   border: 1px solid var(--line);
 }
